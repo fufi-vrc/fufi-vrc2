@@ -1,0 +1,6 @@
+{
+  "name": "KuroTex — Текстуры для VRChat-аватаров",
+  "description": "Портфолио и прайс-лист художника текстур для фурри-аватаров VRChat с автоматической конвертацией валют (USD, UAH, RUB) и калькулятором заказа.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

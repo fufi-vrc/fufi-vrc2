@@ -1,11 +1,44 @@
-<div align="center">
+# Текстуры для VRChat-аватаров
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Компактный сайт-витрина и прайс-лист для художника текстур (фурри-аватары VRChat: Rexouium, Novabeast, Mayu, Avali и другие).
 
-  <h1>Built with AI Studio</h2>
+## Что есть на сайте
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- Монохромный интерфейс с полупрозрачными стеклянными панелями и плавным анимированным фоном.
+- Автоматическая конвертация цен между **USD ($)**, **UAH (₴)** и **RUB (₽)** с сохранением выбранной валюты в браузере.
+- Уровни сложности (**Простая $5**, **Стандарт $8**, **Премиум $16**, **Кастом Премиум $40**).
+- Калькулятор заказа с выбором скорости (**Обычная до 15д — $0** / **Fast до 9д — +$2**) и опцией **VRChat Ready (+$4)**.
+- Форма заявки с проверкой полей, сохранением черновиков локально и копированием готового текста для Telegram / Discord.
+- Слоты для примеров работ со статусом «Скоро».
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Локальный запуск
 
-</div>
+```bash
+npm install
+npm run dev
+```
+
+## Сборка для продакшена
+
+```bash
+npm run build
+npm run preview
+```
+
+## Проверка типов и тестов
+
+```bash
+npm run lint
+npx --yes tsx --test src/utils/pricing.test.ts
+```
+
+## Где менять данные
+
+Все цены, курсы валют, тексты тарифов, вопросы FAQ и контакты находятся в одном файле:
+
+- `src/data/catalog.ts`
+  - `DEFAULT_RATES` — курсы USD / UAH / RUB
+  - `PRICE_TIERS` — уровни сложности и описания
+  - `SPEED_OPTIONS` — варианты скорости выполнения
+  - `ADDONS` — дополнительные опции
+  - `ARTIST_CONTACTS` — Telegram и Discord

@@ -1,0 +1,690 @@
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, Clock, Copy } from 'lucide-react';
+import { AnimatedBackdrop } from './components/AnimatedBackdrop';
+import { CommissionCalculator } from './components/CommissionCalculator';
+import { Header } from './components/Header';
+import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
+import {
+  ADDONS,
+  ARTIST_CONTACTS,
+  CURRENCY_META,
+  DEFAULT_RATES,
+  FAQ_ITEMS,
+  PORTFOLIO_FILTERS,
+  PORTFOLIO_SLOTS,
+  PRICE_TIERS,
+  SPEED_OPTIONS,
+  type CurrencyCode,
+  type PortfolioCategory,
+  type SpeedId,
+  type TierId,
+} from './data/catalog';
+import { formatUsdInCurrency } from './utils/pricing';
+
+const STORAGE_CURRENCY_KEY = 'vrchat_tex_currency_v1';
+const STORAGE_DRAFTS_KEY = 'vrchat_tex_drafts_v1';
+
+const PROCESS_STEPS = [
+  {
+    index: '01.',
+    title: 'Референс и база',
+    text: 'Присылаете название базы (Rexouium, Novabeast, Mayu, Avali и т.п.), референс или палитру и выбираете уровень сложности.',
+  },
+  {
+    index: '02.',
+    title: 'Отрисовка и правки',
+    text: 'Показываю промежуточные рендеры морды и тела, аккуратно вношу все правки.',
+  },
+  {
+    index: '03.',
+    title: 'Финальные файлы',
+    text: 'Отдаю готовые текстуры и оригинальные .spp файлы для Substance 3D Painter. Главное, чтобы у вас был легальный пакет с UV-развёрткой или файл базы.',
+  },
+];
+
+const MARQUEE_ITEMS = [
+  'Rexouium',
+  'Novabeast',
+  'Mayu',
+  'Avali',
+  'до 8K Текстуры',
+  'Substance 3D Painter',
+  'USD · UAH · RUB',
+];
+
+function readSavedCurrency(): CurrencyCode {
+  try {
+    const val = window.localStorage.getItem(STORAGE_CURRENCY_KEY);
+    if (val === 'USD' || val === 'UAH' || val === 'RUB') return val;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'USD';
+}
+
+function readSavedDrafts(): SavedOrderDraft[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_DRAFTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export default function App() {
+  const [currency, setCurrency] = useState<CurrencyCode>(() => readSavedCurrency());
+  const [filter, setFilter] = useState<PortfolioCategory>('all');
+  const [selectedTier, setSelectedTier] = useState<TierId>('premium');
+  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [speedId, setSpeedId] = useState<SpeedId>('normal');
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
+  const [savedDrafts, setSavedDrafts] = useState<SavedOrderDraft[]>(() => readSavedDrafts());
+  const [copiedContact, setCopiedContact] = useState<'tg' | 'dc' | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_CURRENCY_KEY, currency);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [currency]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(savedDrafts));
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [savedDrafts]);
+
+  const filteredSlots =
+    filter === 'all'
+      ? PORTFOLIO_SLOTS
+      : PORTFOLIO_SLOTS.filter((slot) => slot.category === filter);
+
+  const toggleAddon = (id: string) => {
+    setSelectedAddons((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectTierAndScroll = (tierId: TierId) => {
+    setSelectedTier(tierId);
+    const el = document.getElementById('calculator');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSaveDraft = (draft: SavedOrderDraft) => {
+    setSavedDrafts((prev) => [draft, ...prev].slice(0, 10));
+  };
+
+  const handleDeleteDraft = (id: string) => {
+    setSavedDrafts((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const handleCopyContact = async (kind: 'tg' | 'dc') => {
+    const value = kind === 'tg' ? ARTIST_CONTACTS.telegram : ARTIST_CONTACTS.discord;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedContact(kind);
+      window.setTimeout(() => setCopiedContact(null), 1800);
+    } catch {
+      setCopiedContact(null);
+    }
+  };
+
+  const minLabel = formatUsdInCurrency(5, currency, DEFAULT_RATES);
+  const maxLabel = formatUsdInCurrency(40, currency, DEFAULT_RATES);
+
+  return (
+    <div id="top" className="relative min-h-screen text-zinc-100">
+      <AnimatedBackdrop />
+      <Header onOrderClick={() => setOrderModalOpen(true)} />
+
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
+        {/* Hero Split */}
+        <section className="pt-10 pb-10 lg:pt-14 lg:pb-12 animate-hero-in">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+            <div className="lg:col-span-6 flex flex-col justify-between gap-8">
+              <div className="space-y-5">
+                <p className="text-xs font-medium tracking-wide text-zinc-400">
+                  Художник текстур · VRChat Furry
+                </p>
+
+                <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold leading-[1.12] tracking-tight text-white">
+                  Текстуры для VRChat-аватаров
+                </h1>
+
+                <p className="max-w-lg text-sm sm:text-[15px] leading-relaxed text-zinc-300">
+                  Рисую кастомные окрасы и узоры для фурри-баз Rexouium, Novabeast, Mayu,
+                  Avali и т.п. Качество до 8K — от простой заливки до полностью уникальной
+                  фурсоны по вашим пожеланиям.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <a
+                    href="#pricing"
+                    className="btn-primary-glow inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-all duration-200 hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <span>Смотреть прайс</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <a
+                    href="#works"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-300 hover:text-white transition-colors whitespace-nowrap shrink-0 border-b border-white/25 hover:border-white pb-0.5"
+                  >
+                    Примеры работ
+                  </a>
+                </div>
+              </div>
+
+              <div className="glass-panel glass-panel-hover rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="text-xs text-zinc-400">Валюта отображения</div>
+                <div
+                  role="group"
+                  aria-label="Переключатель валюты"
+                  className="inline-flex items-center gap-1 rounded-xl bg-black/50 p-1 border border-white/10"
+                >
+                  {(['USD', 'UAH', 'RUB'] as CurrencyCode[]).map((code) => {
+                    const active = currency === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => setCurrency(code)}
+                        aria-pressed={active}
+                        className={`rounded-lg px-3 py-1.5 text-xs font-mono font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                          active
+                            ? 'bg-white text-zinc-950 shadow-sm'
+                            : 'text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {code} {CURRENCY_META[code].symbol}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Clean frosted placeholder card — no brand name, no style label */}
+            <div className="lg:col-span-6">
+              <div className="glass-panel-glow glass-panel-hover relative h-full min-h-[280px] sm:min-h-[360px] overflow-hidden rounded-2xl flex flex-col items-center justify-center p-8 text-center">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/[0.06] text-zinc-200 mb-4">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                  Скоро
+                </div>
+                <p className="mt-2 max-w-xs text-xs sm:text-sm leading-relaxed text-zinc-400">
+                  Здесь появятся свежие примеры работ на базах Rexouium, Novabeast, Mayu и
+                  Avali.
+                </p>
+
+                <div className="absolute inset-x-0 bottom-0 p-5 border-t border-white/10 bg-black/25 flex items-center justify-between gap-4 text-left">
+                  <div className="text-xs text-zinc-400">Диапазон цен</div>
+                  <div
+                    key={`showcase-range-${currency}`}
+                    className="animate-price-pop font-mono tabular-nums text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                  >
+                    {minLabel} – {maxLabel}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Compact 4-column summary strip */}
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
+              <div className="text-xs text-zinc-400">Диапазон цен</div>
+              <div
+                key={`hero-range-${currency}`}
+                className="animate-price-pop mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white"
+              >
+                {minLabel} – {maxLabel}
+              </div>
+            </div>
+            <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
+              <div className="text-xs text-zinc-400">Срок выполнения</div>
+              <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white">
+                до 15д
+              </div>
+            </div>
+            <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
+              <div className="text-xs text-zinc-400">Качество</div>
+              <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white">
+                до 8K
+              </div>
+            </div>
+            <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
+              <div className="text-xs text-zinc-400">Конвертация</div>
+              <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white">
+                USD · UAH · RUB
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Subtle editorial marquee divider */}
+        <div
+          aria-hidden="true"
+          className="relative overflow-hidden border-y border-white/[0.08] py-3 mb-14"
+        >
+          <div className="flex w-max animate-marquee gap-10 text-xs font-medium tracking-wider text-zinc-500 whitespace-nowrap">
+            {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map(
+              (item, idx) => (
+                <span key={`${item}-${idx}`} className="inline-flex items-center gap-10">
+                  <span>{item}</span>
+                  <span>·</span>
+                </span>
+              )
+            )}
+          </div>
+        </div>
+
+        {/* Empty "Скоро" Portfolio Placeholders */}
+        <section id="works" className="scroll-mt-24 pb-16">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div className="min-w-0">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                Примеры работ
+              </h2>
+              <p className="mt-1.5 max-w-md text-sm text-zinc-400">
+                Галерея скоро пополнится новыми примерами. Нажмите на любой слот, чтобы перейти
+                к расчёту тарифа.
+              </p>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Фильтр примеров"
+              className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-xl bg-white/[0.04] p-1 border border-white/10 shrink-0 self-start md:self-auto"
+            >
+              {PORTFOLIO_FILTERS.map((item) => {
+                const active = filter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setFilter(item.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      active
+                        ? 'bg-white text-zinc-950'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            data-testid="portfolio-grid"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            {filteredSlots.map((slot, idx) => {
+              const isWide = filter === 'all' && idx === 3;
+              const isRowTwo = filter === 'all' && idx >= 3;
+              return (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => handleSelectTierAndScroll(slot.tierId)}
+                  aria-label={`Скоро — ${slot.categoryLabel}`}
+                  className={`glass-panel glass-panel-hover group relative overflow-hidden rounded-2xl p-6 text-left flex flex-col justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    isWide
+                      ? 'sm:col-span-2 lg:col-span-2 min-h-[210px] lg:h-[250px]'
+                      : isRowTwo
+                        ? 'min-h-[210px] lg:h-[250px]'
+                        : 'min-h-[195px] lg:h-[220px]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3 text-xs text-zinc-400">
+                    <span>{slot.categoryLabel}</span>
+                    <span
+                      key={`${slot.id}-${currency}`}
+                      className="animate-price-pop font-mono tabular-nums font-medium text-zinc-200"
+                    >
+                      {formatUsdInCurrency(slot.priceUsd, currency, DEFAULT_RATES)}
+                    </span>
+                  </div>
+
+                  <div className="my-auto flex flex-col items-center justify-center text-center py-4">
+                    <div className="rounded-xl border border-dashed border-white/18 bg-white/[0.025] px-5 py-2.5 transition-colors duration-200 group-hover:border-white/40 group-hover:bg-white/[0.06]">
+                      <span className="font-display text-lg sm:text-xl font-medium tracking-tight text-zinc-300 group-hover:text-white transition-colors">
+                        {slot.title}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-xs text-zinc-500 group-hover:text-zinc-300 transition-colors">
+                    <span className="truncate">{slot.hint}</span>
+                    <span className="whitespace-nowrap shrink-0">К расчёту →</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Price List Section */}
+        <section id="pricing" className="scroll-mt-24 pb-16">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                Прайс-лист
+              </h2>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                Простая от $5, кастом премиум до $40. Курс пересчёта: 1 USD ={' '}
+                {DEFAULT_RATES.UAH} ₴ · {DEFAULT_RATES.RUB} ₽.
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Валюта прайс-листа"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/[0.04] p-1 border border-white/10 self-start md:self-auto"
+            >
+              {(['USD', 'UAH', 'RUB'] as CurrencyCode[]).map((code) => {
+                const active = currency === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setCurrency(code)}
+                    aria-pressed={active}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      active
+                        ? 'bg-white text-zinc-950'
+                        : 'text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {CURRENCY_META[code].label} ({CURRENCY_META[code].symbol})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            data-testid="pricing-grid"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
+          >
+            {PRICE_TIERS.map((tier) => {
+              const isSelected = selectedTier === tier.id;
+              const isGlow = tier.featured || isSelected;
+              const others = (['USD', 'UAH', 'RUB'] as CurrencyCode[]).filter(
+                (code) => code !== currency
+              );
+
+              return (
+                <article
+                  key={tier.id}
+                  className={`flex flex-col justify-between rounded-2xl p-5 glass-panel-hover ${
+                    isGlow ? 'glass-panel-glow' : 'glass-panel'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
+                      <span>{tier.featured ? 'Популярный' : tier.resolution}</span>
+                      <span>до 15д</span>
+                    </div>
+
+                    <h3 className="mt-2 font-display text-lg font-semibold text-white">
+                      {tier.name}
+                    </h3>
+
+                    <div
+                      key={`${tier.id}-${currency}`}
+                      className="animate-price-pop mt-3 font-mono tabular-nums text-3xl font-semibold text-white"
+                    >
+                      {formatUsdInCurrency(tier.priceUsd, currency, DEFAULT_RATES)}
+                    </div>
+
+                    <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono tabular-nums text-zinc-400">
+                      {others.map((code, i) => (
+                        <span key={code} className="inline-flex items-center gap-2">
+                          {i > 0 && <span aria-hidden="true">·</span>}
+                          <span>
+                            {formatUsdInCurrency(tier.priceUsd, code, DEFAULT_RATES)}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+
+                    <p className="mt-3 text-xs leading-relaxed text-zinc-300">
+                      {tier.shortDesc}
+                    </p>
+
+                    <ul className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs text-zinc-300">
+                      {tier.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2">
+                          <span aria-hidden="true" className="text-zinc-500 mt-0.5">
+                            –
+                          </span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTierAndScroll(tier.id)}
+                    className={`mt-6 inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      isGlow
+                        ? 'btn-primary-glow bg-white text-zinc-950 hover:bg-zinc-200'
+                        : 'border border-white/15 bg-white/[0.04] text-white hover:bg-white/[0.12]'
+                    }`}
+                  >
+                    Выбрать тариф
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Updated Add-ons & Speed Strip */}
+          <div className="mt-4 glass-panel glass-panel-hover rounded-2xl p-5 sm:px-6 sm:py-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <h3 className="text-sm font-semibold text-white">
+                Дополнительные опции и скорость
+              </h3>
+              <span className="text-xs text-zinc-400">
+                Настраивается в калькуляторе ниже
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-3 text-xs">
+              {SPEED_OPTIONS.map((opt) => (
+                <div
+                  key={opt.id}
+                  className="flex flex-col justify-between gap-1 py-2 border-b border-white/[0.08]"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-medium text-white">{opt.name}</span>
+                    <span className="font-mono tabular-nums font-medium text-white whitespace-nowrap shrink-0">
+                      {opt.priceUsd === 0
+                        ? formatUsdInCurrency(0, currency, DEFAULT_RATES)
+                        : `+${formatUsdInCurrency(opt.priceUsd, currency, DEFAULT_RATES)}`}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zinc-400">{opt.description}</span>
+                </div>
+              ))}
+              {ADDONS.map((addon) => (
+                <div
+                  key={addon.id}
+                  className="flex flex-col justify-between gap-1 py-2 border-b border-white/[0.08]"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-medium text-white">{addon.name}</span>
+                    <span className="font-mono tabular-nums font-medium text-white whitespace-nowrap shrink-0">
+                      +{formatUsdInCurrency(addon.priceUsd, currency, DEFAULT_RATES)}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zinc-400">{addon.description}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Calculator */}
+        <section id="calculator" className="scroll-mt-24 pb-16">
+          <div className="mb-6">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+              Калькулятор заказа
+            </h2>
+            <p className="mt-1.5 text-sm text-zinc-400">
+              Соберите свой комплект и сразу посмотрите итоговую стоимость в USD, UAH и RUB.
+            </p>
+          </div>
+
+          <CommissionCalculator
+            tierId={selectedTier}
+            onTierChange={setSelectedTier}
+            addonIds={selectedAddons}
+            onToggleAddon={toggleAddon}
+            speedId={speedId}
+            onSpeedChange={setSpeedId}
+            currency={currency}
+            rates={DEFAULT_RATES}
+            onOpenOrderModal={() => setOrderModalOpen(true)}
+          />
+        </section>
+
+        {/* Process & FAQ */}
+        <section id="process" className="scroll-mt-24 pb-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <div>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                  Как проходит работа
+                </h2>
+                <p className="mt-1.5 text-sm text-zinc-400">
+                  Прозрачный процесс без лишних шагов — от идеи до готовых файлов.
+                </p>
+              </div>
+
+              <ol className="divide-y divide-white/10 border-t border-b border-white/10">
+                {PROCESS_STEPS.map((step) => (
+                  <li key={step.index} className="py-4 flex gap-4">
+                    <span className="font-mono tabular-nums text-xs font-medium text-zinc-500 pt-0.5 shrink-0">
+                      {step.index}
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-white">{step.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                        {step.text}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="lg:col-span-7 glass-panel glass-panel-hover rounded-2xl p-5 sm:p-6">
+              <h3 className="text-sm font-semibold text-white mb-3">Частые вопросы</h3>
+              <div className="divide-y divide-white/10">
+                {FAQ_ITEMS.map((item) => {
+                  const isOpen = openFaqId === item.id;
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center justify-between gap-4 py-3.5 text-left text-sm font-medium text-zinc-200 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:text-white"
+                      >
+                        <span>{item.question}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-white' : ''
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <p className="pb-4 text-xs sm:text-[13px] leading-relaxed text-zinc-400 pr-6">
+                          {item.answer}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="text-xs text-zinc-400">
+            <span className="font-display font-medium text-white">VRChat Текстуры</span>
+            <span className="mx-2 text-zinc-600">·</span>
+            <span>Кастомные текстуры для фурри-аватаров</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => handleCopyContact('tg')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.03] px-3 py-1.5 text-zinc-300 hover:text-white hover:border-white/30 transition-colors cursor-pointer"
+            >
+              {copiedContact === 'tg' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {copiedContact === 'tg'
+                  ? 'Telegram скопирован'
+                  : `TG: ${ARTIST_CONTACTS.telegram}`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleCopyContact('dc')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.03] px-3 py-1.5 text-zinc-300 hover:text-white hover:border-white/30 transition-colors cursor-pointer"
+            >
+              {copiedContact === 'dc' ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {copiedContact === 'dc'
+                  ? 'Discord скопирован'
+                  : `DC: ${ARTIST_CONTACTS.discord}`}
+              </span>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <OrderModal
+        open={orderModalOpen}
+        onClose={() => setOrderModalOpen(false)}
+        tierId={selectedTier}
+        addonIds={selectedAddons}
+        speedId={speedId}
+        currency={currency}
+        rates={DEFAULT_RATES}
+        savedDrafts={savedDrafts}
+        onSaveDraft={handleSaveDraft}
+        onDeleteDraft={handleDeleteDraft}
+      />
+    </div>
+  );
+}
