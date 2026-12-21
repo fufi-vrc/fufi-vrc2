@@ -67,7 +67,7 @@ export function convertUsdToCurrency(
   }
   const raw = usd * rate;
   if (currency === 'EUR') {
-    return Math.round(raw);
+    return Number.isInteger(usd) ? Math.round(raw) : Math.round(raw * 100) / 100;
   }
   const step = CURRENCY_META[currency].roundStep;
   return roundByStep(raw, step);
@@ -125,7 +125,7 @@ export function calculateEstimate(
 
   const addonsUsd = selectedAddons.reduce((sum, item) => sum + item.priceUsd, 0);
   const speedUsd = speed.priceUsd;
-  const totalUsd = tier.priceUsd + resolution.priceUsd + addonsUsd + speedUsd;
+  const totalUsd = Math.round((tier.priceUsd + resolution.priceUsd + addonsUsd + speedUsd) * 100) / 100;
 
   const converted: Record<CurrencyCode, number> = {
     USD: convertUsdToCurrency(totalUsd, 'USD', rates),
@@ -151,7 +151,7 @@ export function calculateEstimate(
     resolutionIncluded: resolution.included,
     addonsUsd,
     speedId: speed.id,
-    speedName: speed.id === 'fast' ? 'Fast (до 9д)' : 'Обычная (до 15д)',
+    speedName: speed.id === 'fast' ? 'Fast (до 8д)' : 'Standart (до 14д)',
     speedUsd,
     totalUsd,
     converted,

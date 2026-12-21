@@ -166,7 +166,40 @@ export default function App() {
                 </p>
 
                 <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-semibold leading-[1.12] tracking-tight text-white">
-                  Текстуры для VRChat-аватаров
+                  <span className="relative inline-block">
+                    Т
+                    <svg
+                      viewBox="0 0 40 34"
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute -top-[18px] -left-[11px] sm:-top-[21px] sm:-left-[13px] h-7 w-8 sm:h-8 sm:w-9 -rotate-[18deg] drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]"
+                    >
+                      <defs>
+                        <linearGradient id="santa-hat-red" x1="0.15" y1="0" x2="0.85" y2="1">
+                          <stop offset="0%" stopColor="#ef4444" />
+                          <stop offset="55%" stopColor="#dc2626" />
+                          <stop offset="100%" stopColor="#991b1b" />
+                        </linearGradient>
+                      </defs>
+                      {/* Red felt cone curving to left tip */}
+                      <path
+                        d="M9 24 C10 13 18 5 27 5 C31 5 33 8 32 12 C28 11 26 14 28 24 Z"
+                        fill="url(#santa-hat-red)"
+                      />
+                      {/* Soft folded shading */}
+                      <path
+                        d="M17 14 C21 9 26 7 31 9 C27 11 24 16 25 23 L17 23 Z"
+                        fill="#7f1d1d"
+                        opacity="0.32"
+                      />
+                      {/* White fluffy cuff trim */}
+                      <rect x="6.5" y="22.5" width="23.5" height="6.2" rx="3.1" fill="#ffffff" />
+                      <rect x="7.5" y="26.2" width="21.5" height="2" rx="1" fill="#d4d4d8" opacity="0.7" />
+                      {/* White fluffy pom-pom */}
+                      <circle cx="32.5" cy="11.5" r="4" fill="#ffffff" />
+                      <circle cx="33.3" cy="12.5" r="2.2" fill="#e4e4e7" opacity="0.6" />
+                    </svg>
+                  </span>
+                  екстуры для VRChat-аватаров
                 </h1>
 
                 <p className="max-w-lg text-sm sm:text-[15px] leading-relaxed text-zinc-300">
@@ -270,7 +303,7 @@ export default function App() {
             <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
               <div className="text-xs text-zinc-400">Срок выполнения</div>
               <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white">
-                до 15д
+                до 14д
               </div>
             </div>
             <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
@@ -453,7 +486,7 @@ export default function App() {
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
                       <span>{tier.featured ? 'Популярный' : tier.resolution}</span>
-                      <span>до 15д</span>
+                      <span>до 14д</span>
                     </div>
 
                     <h3 className="mt-2 font-display text-lg font-semibold text-white">
@@ -513,7 +546,7 @@ export default function App() {
 
         {/* Order Section */}
         <section id="calculator" className="scroll-mt-24 pb-16">
-          <div className="mb-6">
+          <div className="mb-12">
             <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               Оформление заказа
             </h2>

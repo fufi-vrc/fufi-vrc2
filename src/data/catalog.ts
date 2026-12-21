@@ -121,7 +121,8 @@ export const PRICE_TIERS: PriceTier[] = [
     id: 'premium',
     name: 'Премиум',
     priceUsd: 16,
-    shortDesc: 'Для фурсон с большим кол-вом узоров и деталей.',
+    shortDesc:
+      'Для фурсон с большим кол-вом узоров и деталей. В Премиум входит 4К текстурка, доплачивать не нужно.',
     resolution: 'до 8K + карты',
     revisions: '4 правки',
     featured: true,
@@ -137,7 +138,7 @@ export const PRICE_TIERS: PriceTier[] = [
     name: 'Кастом Премиум',
     priceUsd: 40,
     shortDesc:
-      'Кастомная текстурка: я сам придумываю вам фурсону и рисую всё сам, без вашего участия — вы выбираете только основной цвет.',
+      'Кастомная текстурка: я сам придумываю вам фурсону и рисую всё сам, без вашего участия — вы выбираете только основной цвет. В Премиум входит 4К текстурка, доплачивать не нужно.',
     resolution: 'до 8K PBR + .spp',
     revisions: '5 правок',
     features: [
@@ -165,15 +166,15 @@ export const RESOLUTION_OPTIONS: ResolutionOption[] = [
     description:
       'Рекомендую данный вариант, для фурсон где есть много деталей, высокое кач-во, но чуть больше жор памяти.',
     note: '4k текстура уже входит в Премиум, не нужно доплачивать.',
-    priceUsd: 2,
+    priceUsd: 0.99,
   },
   {
     id: '8k',
     name: 'Разрешение 8K',
     label: '8K',
-    description: 'Ало? Да-да, деньги.',
-    note: 'Максимальное кач-во, детализация, для богатых :p',
-    priceUsd: 6,
+    description:
+      'Максимальное кач-во, детализация, особо смысла нету, но кто хочет - пожалуйста :p',
+    priceUsd: 1.49,
   },
 ];
 
@@ -190,19 +191,19 @@ export const ADDONS: AddonItem[] = [
 export const SPEED_OPTIONS: SpeedOption[] = [
   {
     id: 'normal',
-    name: 'Скорость выполнения',
-    label: 'Обычная',
-    description: 'Стандартная очередь, срок выполнения до 15д.',
+    name: 'Дедлайн Standart',
+    label: 'Standart',
+    description: 'Ожидание до 14 дней.',
     priceUsd: 0,
-    deadlineLabel: 'до 15д',
+    deadlineLabel: 'до 14д',
   },
   {
     id: 'fast',
-    name: 'Скорость выполнения Fast',
+    name: 'Дедлайн Fast',
     label: 'Fast',
-    description: 'Сделаю как можно быстрее, до 9д.',
-    priceUsd: 2,
-    deadlineLabel: 'до 9д',
+    description: 'Ожидание до 8 дней.',
+    priceUsd: 1.49,
+    deadlineLabel: 'до 8д',
   },
 ];
 

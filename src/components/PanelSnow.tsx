@@ -43,11 +43,17 @@ const SNOW_ZONES_BY_VARIANT: Record<PanelSnowVariant, string> = {
   currency: '0.05-0.38',
 };
 
-function MiniSnowman({ snowmanId }: { snowmanId: string }) {
+function MiniSnowman({
+  snowmanId,
+  className = 'right-8 sm:right-11 -top-[52px] sm:-top-[56px] h-[52px] w-[50px] sm:h-[56px] sm:w-[54px]',
+}: {
+  snowmanId: string;
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 60 62"
-      className="absolute right-8 sm:right-11 -top-[52px] sm:-top-[56px] h-[52px] w-[50px] sm:h-[56px] sm:w-[54px] drop-shadow-[0_4px_10px_rgba(255,255,255,0.22)]"
+      className={`absolute drop-shadow-[0_4px_10px_rgba(255,255,255,0.22)] ${className}`}
     >
       <defs>
         <radialGradient id={`${snowmanId}-body`} cx="40%" cy="35%" r="65%">
@@ -107,6 +113,61 @@ function MiniSnowman({ snowmanId }: { snowmanId: string }) {
       {/* Carrot nose */}
       <path d="M29.4 24.7 L40.2 26.3 L29.4 27.6 Z" fill={`url(#${snowmanId}-carrot)`} />
       <path d="M31.5 25.4 L31.7 26.8 M34.4 25.7 L34.6 26.8" stroke="#c2410c" strokeWidth="0.55" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MiniPineTree({
+  treeId,
+  className,
+}: {
+  treeId: string;
+  className: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 44 56"
+      className={`absolute drop-shadow-[0_4px_10px_rgba(255,255,255,0.2)] ${className}`}
+    >
+      <defs>
+        <linearGradient id={`${treeId}-grad`} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="68%" stopColor="#e4e4e7" />
+          <stop offset="100%" stopColor="#a1a1aa" />
+        </linearGradient>
+      </defs>
+
+      {/* Monochrome trunk */}
+      <rect x="19" y="45" width="6" height="8" rx="1" fill="#3f3f46" stroke="#71717a" strokeWidth="0.6" />
+
+      {/* Bottom snowy pine tier */}
+      <path
+        d="M22 20 L39 46 Q22 49 5 46 Z"
+        fill={`url(#${treeId}-grad)`}
+        stroke="#d4d4d8"
+        strokeWidth="0.6"
+        strokeLinejoin="round"
+      />
+      {/* Middle snowy pine tier */}
+      <path
+        d="M22 11 L36 33 Q22 36 8 33 Z"
+        fill={`url(#${treeId}-grad)`}
+        stroke="#e4e4e7"
+        strokeWidth="0.6"
+        strokeLinejoin="round"
+      />
+      {/* Top snowy pine tier */}
+      <path
+        d="M22 3 L32 21 Q22 23.5 12 21 Z"
+        fill="#ffffff"
+        stroke="#f4f4f5"
+        strokeWidth="0.6"
+        strokeLinejoin="round"
+      />
+
+      {/* Subtle frosted rim accents */}
+      <path d="M16 19 Q22 21 28 19" stroke="#a1a1aa" strokeWidth="0.8" fill="none" strokeLinecap="round" opacity="0.55" />
+      <path d="M12 31 Q22 33.5 32 31" stroke="#a1a1aa" strokeWidth="0.8" fill="none" strokeLinecap="round" opacity="0.5" />
     </svg>
   );
 }
@@ -261,6 +322,52 @@ export function PanelSnow({ variant }: { variant: PanelSnowVariant }) {
       className="pointer-events-none select-none absolute inset-x-0 top-0 z-20"
     >
       {variant === 'hero' && <MiniSnowman snowmanId={uid} />}
+      {variant === 'wide' && (
+        <>
+          {/* Left side: pair of small white snowy pine trees */}
+          <MiniPineTree
+            treeId={`${uid}-left-tall`}
+            className="left-9 sm:left-14 -top-[42px] h-[44px] w-[35px]"
+          />
+          <MiniPineTree
+            treeId={`${uid}-left-small`}
+            className="left-[68px] sm:left-[92px] -top-[30px] h-[32px] w-[26px]"
+          />
+          {/* Right side: small white pine tree next to a mini snowman */}
+          <MiniPineTree
+            treeId={`${uid}-right-tree`}
+            className="right-[68px] sm:right-[86px] -top-[38px] h-[40px] w-[32px]"
+          />
+          <MiniSnowman
+            snowmanId={`${uid}-wide-sm`}
+            className="right-6 sm:right-9 -top-[45px] sm:-top-[47px] h-[45px] w-[43px] sm:h-[47px] sm:w-[45px]"
+          />
+        </>
+      )}
+      {variant === 'currency' && (
+        <>
+          <MiniPineTree
+            treeId={`${uid}-curr-tall`}
+            className="left-7 sm:left-9 -top-[24px] h-[25px] w-[20px]"
+          />
+          <MiniPineTree
+            treeId={`${uid}-curr-small`}
+            className="left-[46px] sm:left-[54px] -top-[18px] h-[19px] w-[16px]"
+          />
+        </>
+      )}
+      {variant === 'compact' && (
+        <>
+          <MiniPineTree
+            treeId={`${uid}-pp-tall`}
+            className="right-14 sm:right-[74px] -top-[36px] h-[38px] w-[30px]"
+          />
+          <MiniPineTree
+            treeId={`${uid}-pp-small`}
+            className="right-8 sm:right-11 -top-[27px] h-[29px] w-[23px]"
+          />
+        </>
+      )}
       <SnowCapSvg variant={variant} gradId={`snow-${uid}`} />
       {flakes.map((flake, idx) => (
         <span
