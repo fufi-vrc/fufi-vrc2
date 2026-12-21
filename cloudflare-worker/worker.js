@@ -216,8 +216,11 @@ async function sendToTelegram(env, text) {
   const token = typeof env.TELEGRAM_BOT_TOKEN === 'string' ? env.TELEGRAM_BOT_TOKEN.trim() : '';
   const chatId = typeof env.TELEGRAM_CHAT_ID === 'string' ? env.TELEGRAM_CHAT_ID.trim() : '';
   if (!token || !chatId) return null;
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) {
+    throw new Error('telegram_invalid_token');
+  }
 
-  const response = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
