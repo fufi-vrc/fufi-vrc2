@@ -35,8 +35,8 @@
     rgba(255, 255, 255, 0.028) 55%,
     rgba(255, 255, 255, 0.045) 100%
   );
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   transition:
     transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
@@ -67,8 +67,8 @@
     rgba(255, 255, 255, 0.038) 60%,
     rgba(255, 255, 255, 0.065) 100%
   );
-  backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.06) inset,
@@ -91,8 +91,8 @@
 
 .glass-header {
   background: rgba(7, 7, 11, 0.72);
-  backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -129,7 +129,7 @@
 }
 
 .animate-modal-in {
-  animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes subtleReveal {
@@ -144,7 +144,7 @@
 }
 
 .animate-hero-in {
-  animation: subtleReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: subtleReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes pricePop {

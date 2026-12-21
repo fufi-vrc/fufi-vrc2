@@ -304,7 +304,7 @@ export default function App() {
             <div
               role="tablist"
               aria-label="Фильтр примеров"
-              className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-xl bg-white/[0.04] p-1 border border-white/10 shrink-0 self-start md:self-auto"
+              className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-xl bg-white/[0.04] backdrop-blur-md p-1 border border-white/10 shrink-0 self-start md:self-auto"
             >
               {PORTFOLIO_FILTERS.map((item) => {
                 const active = filter === item.id;
@@ -393,7 +393,7 @@ export default function App() {
             <div
               role="group"
               aria-label="Валюта прайс-листа"
-              className="inline-flex items-center gap-1 rounded-xl bg-white/[0.04] p-1 border border-white/10 self-start md:self-auto"
+              className="inline-flex items-center gap-1 rounded-xl bg-white/[0.04] backdrop-blur-md p-1 border border-white/10 self-start md:self-auto"
             >
               {(['USD', 'UAH', 'RUB'] as CurrencyCode[]).map((code) => {
                 const active = currency === code;
