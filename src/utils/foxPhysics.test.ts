@@ -6,6 +6,9 @@ import {
   computeJumpVelocity,
   computeThrowVelocity,
   findLandingPlatform,
+  parseSnowZones,
+  pickSnowTargetX,
+  planSmartJumpGoal,
   stepAirborneFox,
   stepGroundedFox,
   type FoxPhysicsState,
@@ -14,9 +17,36 @@ import {
 } from './foxPhysics';
 
 const PLATFORMS: PlatformRect[] = [
-  { id: 'hero', left: 500, right: 980, top: 200, bottom: 560 },
-  { id: 'currency', left: 120, right: 480, top: 480, bottom: 560 },
-  { id: 'pricing-1', left: 120, right: 380, top: 900, bottom: 1280 },
+  {
+    id: 'hero',
+    left: 500,
+    right: 980,
+    top: 200,
+    bottom: 560,
+    snowZones: [{ startRatio: 0.1, endRatio: 0.72 }],
+  },
+  {
+    id: 'currency',
+    left: 120,
+    right: 480,
+    top: 480,
+    bottom: 560,
+    snowZones: [{ startRatio: 0.05, endRatio: 0.38 }],
+  },
+  {
+    id: 'kpi-right',
+    left: 720,
+    right: 960,
+    top: 590,
+    bottom: 660,
+  },
+  {
+    id: 'pricing-1',
+    left: 120,
+    right: 380,
+    top: 900,
+    bottom: 1280,
+  },
 ];
 
 const BOUNDS: WorldBounds = {
@@ -41,6 +71,12 @@ function makeState(overrides: Partial<FoxPhysicsState> = {}): FoxPhysicsState {
     rotation: 0,
     spinRate: 0,
     happyTimer: 0,
+    goal: null,
+    snowCooldown: 0,
+    sleepCooldown: 0,
+    dropIgnoreId: null,
+    dropIgnoreTimer: 0,
+    throwPending: false,
     ...overrides,
   };
 }
@@ -67,10 +103,16 @@ test('computeThrowVelocity computes flick vector and caps speed at MAX_THROW_SPE
   assert.ok(Math.hypot(extreme.vx, extreme.vy) <= MAX_THROW_SPEED + 0.01);
 });
 
-test('findLandingPlatform is one-way: ignores upward travel and catches downward pass', () => {
+test('findLandingPlatform is one-way and respects dropIgnorePlatformId', () => {
   assert.equal(findLandingPlatform(210, 190, 650, PLATFORMS), null);
   const hit = findLandingPlatform(195, 212, 650, PLATFORMS);
   assert.equal(hit?.id, 'hero');
+
+  // Ignoring 'hero' lets the fox drop down smoothly off a wide panel
+  assert.equal(
+    findLandingPlatform(195, 212, 650, PLATFORMS, 14, 'hero'),
+    null
+  );
 });
 
 test('stepAirborneFox bounces off side viewport walls and lands cleanly on panel', () => {
@@ -122,24 +164,81 @@ test('stepAirborneFox performs an energetic bounce when slammed hard onto a pane
   assert.ok(fox.vy < 0);
 });
 
-test('stepGroundedFox turns around or jumps cleanly at panel edge', () => {
+test('parseSnowZones and pickSnowTargetX locate snow patches accurately', () => {
+  const zones = parseSnowZones('0.06-0.32,0.68-0.94');
+  assert.equal(zones.length, 2);
+  const target = pickSnowTargetX(PLATFORMS[0], 0.5);
+  assert.ok(target !== null && target >= 524 && target <= 956);
+});
+
+test('fox walks to snow patch, enters scoop mode, throws snowball, and jumps down onto lower panels', () => {
   const fox = makeState({
-    x: 970,
+    x: 698,
     y: 200,
-    facing: 1,
     mode: 'walk',
     platformId: 'hero',
-    modeTimer: 2,
+    goal: { kind: 'fetch_snow', targetX: 700 },
   });
 
-  // Deterministic rand > 0.45 -> stays on hero, turns left into idle
-  stepGroundedFox(fox, 0.04, PLATFORMS[0], PLATFORMS, () => 0.8);
-  assert.equal(fox.facing, -1);
-  assert.ok(fox.x <= PLATFORMS[0].right);
+  const scoopStep = stepGroundedFox(fox, 0.04, PLATFORMS[0], PLATFORMS, () => 0.5);
+  assert.equal(scoopStep.scoopedSnow, true);
+  assert.equal(fox.mode, 'scoop');
 
+  // Step through 0.72s scoop duration (clamped at 0.05s per tick)
+  for (let i = 0; i < 16; i++) {
+    stepGroundedFox(fox, 0.05, PLATFORMS[0], PLATFORMS, () => 0.5);
+  }
+  assert.equal(fox.mode, 'throw');
+
+  let spawned = false;
+  for (let i = 0; i < 6; i++) {
+    const res = stepGroundedFox(fox, 0.05, PLATFORMS[0], PLATFORMS, () => 0.5);
+    if (res.spawnedSnowball) spawned = true;
+  }
+  assert.equal(spawned, true);
+
+  // Plan smart jump down from hero (top 200) onto kpi-right (top 590) directly below
+  const jumpGoal = planSmartJumpGoal(PLATFORMS[0], 800, [PLATFORMS[0], PLATFORMS[2]], 0.1);
+  assert.equal(jumpGoal?.targetPlatformId, 'kpi-right');
+
+  const jumper = makeState({
+    x: jumpGoal!.launchX,
+    y: 200,
+    mode: 'walk',
+    platformId: 'hero',
+    goal: jumpGoal,
+  });
+  stepGroundedFox(jumper, 0.03, PLATFORMS[0], [PLATFORMS[0], PLATFORMS[2]], () => 0.5);
+  assert.equal(jumper.mode, 'airborne');
+  assert.equal(jumper.dropIgnoreId, 'hero');
+  assert.ok(jumper.dropIgnoreTimer > 0);
+});
+
+test('stepGroundedFox computes leftward jump arcs cleanly and supports rare sleep mode', () => {
   const jump = computeJumpVelocity(600, 200, 300, 480);
   assert.ok(jump.vx < 0);
   assert.ok(jump.vy < 0);
+
+  // High roll (0.9) keeps her awake; rare low roll (0.05) with snowCooldown>0 & travel unavailable triggers sleep
+  const sleepy = makeState({
+    x: 650,
+    y: 200,
+    mode: 'idle',
+    modeTimer: 0,
+    platformId: 'hero',
+    snowCooldown: 5,
+    sleepCooldown: 0,
+  });
+  // Single platform so travel returns null, rand ~ 0.05 triggers rare sleep (< 0.14)
+  stepGroundedFox(sleepy, 0.04, PLATFORMS[0], [PLATFORMS[0]], () => 0.05);
+  assert.equal(sleepy.mode, 'sleep');
+  assert.ok(sleepy.modeTimer >= 5.0);
+
+  // After sleep timer runs out, fox wakes into sit and sets long sleepCooldown
+  sleepy.modeTimer = 0.02;
+  stepGroundedFox(sleepy, 0.04, PLATFORMS[0], [PLATFORMS[0]], () => 0.5);
+  assert.equal(sleepy.mode, 'sit');
+  assert.ok(sleepy.sleepCooldown >= 24);
 });
 
 test('all pixel fox sprite frames stay strictly inside 20x16 pixel grid', async () => {

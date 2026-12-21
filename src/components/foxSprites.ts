@@ -10,7 +10,12 @@ export type FoxSpriteName =
   | 'sit2'
   | 'grabbed'
   | 'airborne'
-  | 'happy';
+  | 'happy'
+  | 'scoop1'
+  | 'scoop2'
+  | 'throw'
+  | 'sleep1'
+  | 'sleep2';
 
 export interface PixelRect {
   x: number;
@@ -249,6 +254,96 @@ const RAW_SPRITES: Record<FoxSpriteName, readonly string[]> = {
     '....................',
     '....................',
   ],
+  scoop1: [
+    '....................',
+    '....................',
+    '.........k....k.....',
+    '........kwk..kwk....',
+    '..kkk..kwik..kwik...',
+    '.kwwwk.kwwwwwwwwwk..',
+    'kwwwwk.kwwwewwwewk..',
+    'kwwwwskkwwwwwwwwwkk.',
+    '.kwwwwskssswwwwwwk..',
+    '..kwwwwwwwwwwsssk...',
+    '...ksswwwwwwwwwwk...',
+    '....kkwwwwwwwwwwk...',
+    '......kwwgk..kwwk...',
+    '......ksksk..kkwkk..',
+    '......kkkkk...kwwk..',
+    '...............kk...',
+  ],
+  scoop2: [
+    '..........k....k....',
+    '.........kwk..kwk...',
+    '........kwik..kwik..',
+    '........kwwwwwwwwwk.',
+    '........kwwwwwwwwwk.',
+    '.kkk....kwwwewwwewk.',
+    'kwwwk...kwwwwwwwwwkk',
+    'kwwwwk..kssswwwwwwk.',
+    'kwwwwskkwwwwwwsssk..',
+    '.kwwwwwwwwwwwwwwkww.',
+    '..ksswwwwwwwwwwwkwwk',
+    '...kkkwwwwwwwwwwkssk',
+    '......kwwgk.kwwkksk.',
+    '......kwkgk.kwk..k..',
+    '......ksksk.ksk.....',
+    '......kkkkk.kkk.....',
+  ],
+  throw: [
+    '....................',
+    '..........k....k....',
+    '.........kwk..kwk...',
+    '........kwik..kwik..',
+    '........kwwwwwwwwwk.',
+    '.kkk....kwwkwwwkwk..',
+    'kwwwk...kwkwkwkwkwk.',
+    'kwwwwk..kwwwwwwwwwkk',
+    'kwwwwsk.kssswwwwwwk.',
+    '.kwwwwskwwwwwwssskk.',
+    '..kwwwwwwwwwwwkwwk..',
+    '...ksswwwwwwwwksk...',
+    '....kkwwwwwwwwkkk...',
+    '......kwwgk..kwwk...',
+    '......ksksk..ksk....',
+    '......kkkkk..kkk....',
+  ],
+  sleep1: [
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '......k....k........',
+    '.....kwk..kwk.kkk...',
+    '....kwwwwwwwwkwwwk..',
+    '...kwwdwwdwwwwwwwsk.',
+    '..kwwwwwwwwwwwwwwssk',
+    '..kwwwsssswwwwwwsssk',
+    '...ksswwwwsssssssk..',
+    '....kkkkkkkkkkkkk...',
+  ],
+  sleep2: [
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '....................',
+    '......k....k........',
+    '.....kwk..kwk.kkk...',
+    '....kwwwwwwwwkwwwk..',
+    '...kwwdwwdwwwwwwwsk.',
+    '..kwwwwwwwwwwwwwwssk',
+    '..kwwwsssswwwwwwsssk',
+    '..kwwwsssswwwwwwsssk',
+    '...ksswwwwsssssssk..',
+    '....kkkkkkkkkkkkk...',
+  ],
 };
 
 function compileSprite(rows: readonly string[]): PixelRect[] {
@@ -287,4 +382,9 @@ export const COMPILED_FOX_SPRITES: Record<FoxSpriteName, readonly PixelRect[]> =
   grabbed: compileSprite(RAW_SPRITES.grabbed),
   airborne: compileSprite(RAW_SPRITES.airborne),
   happy: compileSprite(RAW_SPRITES.happy),
+  scoop1: compileSprite(RAW_SPRITES.scoop1),
+  scoop2: compileSprite(RAW_SPRITES.scoop2),
+  throw: compileSprite(RAW_SPRITES.throw),
+  sleep1: compileSprite(RAW_SPRITES.sleep1),
+  sleep2: compileSprite(RAW_SPRITES.sleep2),
 };

@@ -35,6 +35,14 @@ const FLAKES_BY_VARIANT: Record<PanelSnowVariant, FlakeSpec[]> = {
   ],
 };
 
+const SNOW_ZONES_BY_VARIANT: Record<PanelSnowVariant, string> = {
+  hero: '0.10-0.72',
+  featured: '0.10-0.90',
+  wide: '0.06-0.32,0.68-0.94',
+  compact: '0.62-0.94',
+  currency: '0.05-0.38',
+};
+
 function MiniSnowman({ snowmanId }: { snowmanId: string }) {
   return (
     <svg
@@ -249,6 +257,7 @@ export function PanelSnow({ variant }: { variant: PanelSnowVariant }) {
   return (
     <div
       aria-hidden="true"
+      data-snow-zones={SNOW_ZONES_BY_VARIANT[variant]}
       className="pointer-events-none select-none absolute inset-x-0 top-0 z-20"
     >
       {variant === 'hero' && <MiniSnowman snowmanId={uid} />}

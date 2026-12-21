@@ -157,7 +157,7 @@ export default function App() {
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
         {/* Hero Split */}
-        <section className="pt-10 pb-10 lg:pt-14 lg:pb-12 animate-hero-in">
+        <section className="pt-12 pb-10 lg:pt-16 lg:pb-12 animate-hero-in">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-between gap-8">
               <div className="space-y-5">

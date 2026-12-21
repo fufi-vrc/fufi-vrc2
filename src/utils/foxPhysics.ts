@@ -1,4 +1,18 @@
-export type FoxMode = 'idle' | 'walk' | 'sit' | 'grabbed' | 'airborne' | 'happy';
+export type FoxMode =
+  | 'idle'
+  | 'walk'
+  | 'sit'
+  | 'sleep'
+  | 'grabbed'
+  | 'airborne'
+  | 'happy'
+  | 'scoop'
+  | 'throw';
+
+export interface SnowZone {
+  startRatio: number;
+  endRatio: number;
+}
 
 export interface PlatformRect {
   id: string;
@@ -6,6 +20,7 @@ export interface PlatformRect {
   right: number;
   top: number;
   bottom: number;
+  snowZones?: readonly SnowZone[];
 }
 
 export interface PointerSample {
@@ -13,6 +28,19 @@ export interface PointerSample {
   y: number;
   time: number;
 }
+
+export type FoxGoal =
+  | {
+      kind: 'travel';
+      targetPlatformId: string;
+      launchX: number;
+      landingX: number;
+      thenSnow: boolean;
+    }
+  | {
+      kind: 'fetch_snow';
+      targetX: number;
+    };
 
 export interface FoxPhysicsState {
   x: number; // Horizontal center in document coordinates
@@ -28,6 +56,12 @@ export interface FoxPhysicsState {
   rotation: number; // Degrees tilt while airborne or grabbed
   spinRate: number; // Degrees/sec for very fast throws
   happyTimer: number;
+  goal: FoxGoal | null;
+  snowCooldown: number;
+  sleepCooldown: number;
+  dropIgnoreId: string | null;
+  dropIgnoreTimer: number;
+  throwPending: boolean;
 }
 
 export interface WorldBounds {
@@ -44,6 +78,11 @@ export interface StepResult {
   landedPlatformId: string | null;
 }
 
+export interface GroundStepResult {
+  spawnedSnowball: boolean;
+  scoopedSnow: boolean;
+}
+
 export const FOX_WIDTH = 56;
 export const FOX_HEIGHT = 44;
 export const FOX_HALF_WIDTH = FOX_WIDTH / 2;
@@ -56,6 +95,48 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+export function parseSnowZones(raw: string | undefined): SnowZone[] {
+  if (!raw) return [];
+  const zones: SnowZone[] = [];
+  for (const part of raw.split(',')) {
+    const [aStr, bStr] = part.trim().split('-');
+    const a = Number(aStr);
+    const b = Number(bStr);
+    if (Number.isFinite(a) && Number.isFinite(b) && b > a) {
+      zones.push({
+        startRatio: clamp(a, 0.02, 0.96),
+        endRatio: clamp(b, 0.04, 0.98),
+      });
+    }
+  }
+  return zones;
+}
+
+export function pickSnowTargetX(
+  platform: PlatformRect,
+  randValue: number
+): number | null {
+  const zones = platform.snowZones;
+  if (!zones || zones.length === 0) return null;
+
+  const width = platform.right - platform.left;
+  const margin = Math.min(EDGE_MARGIN, width * 0.2);
+  const minX = platform.left + margin;
+  const maxX = platform.right - margin;
+  if (maxX <= minX) return null;
+
+  const zoneIdx = Math.min(
+    zones.length - 1,
+    Math.floor(clamp(randValue, 0, 0.9999) * zones.length)
+  );
+  const zone = zones[zoneIdx];
+  const frac = 0.2 + ((randValue * 7.31) % 1) * 0.6;
+  const rawX =
+    platform.left +
+    width * (zone.startRatio + (zone.endRatio - zone.startRatio) * frac);
+  return clamp(rawX, minX, maxX);
+}
+
 export function computeThrowVelocity(
   samples: readonly PointerSample[],
   now: number
@@ -64,7 +145,6 @@ export function computeThrowVelocity(
     return { vx: 0, vy: 0 };
   }
 
-  // Use samples within the last 100ms for responsive, accurate flick release
   const cutoff = now - 100;
   let start = samples[0];
   for (let i = samples.length - 1; i >= 0; i--) {
@@ -100,7 +180,8 @@ export function findLandingPlatform(
   nextY: number,
   x: number,
   platforms: readonly PlatformRect[],
-  halfFootWidth = 14
+  halfFootWidth = 14,
+  ignorePlatformId: string | null = null
 ): PlatformRect | null {
   if (nextY < prevY) {
     return null;
@@ -108,6 +189,8 @@ export function findLandingPlatform(
 
   let best: PlatformRect | null = null;
   for (const p of platforms) {
+    if (ignorePlatformId && p.id === ignorePlatformId) continue;
+
     const width = p.right - p.left;
     if (width < 48) continue;
 
@@ -115,7 +198,6 @@ export function findLandingPlatform(
     const maxX = p.right - Math.min(halfFootWidth, width * 0.2);
     if (x < minX || x > maxX) continue;
 
-    // Crossed the top edge from above (with tiny tolerance for jitter)
     if (prevY <= p.top + 8 && nextY >= p.top) {
       if (!best || p.top < best.top) {
         best = p;
@@ -134,41 +216,114 @@ export function computeJumpVelocity(
 ): { vx: number; vy: number } {
   const dx = toX - fromX;
   const dy = toY - fromY;
-  // Choose flight time proportional to horizontal distance and vertical drop/rise
-  const dist = Math.hypot(dx, dy);
-  const flightTime = clamp(0.36 + dist / 950, 0.36, 0.72);
-  const vx = dx / flightTime;
-  const vy = (dy - 0.5 * GRAVITY * flightTime * flightTime) / flightTime;
-  return {
-    vx: clamp(vx, -850, 850),
-    vy: clamp(vy, -1250, -240),
-  };
+
+  let vy: number;
+  let flightTime: number;
+
+  if (dy > 20) {
+    // Hopping/dropping down onto a lower panel: tiny graceful pop up, then clean drop!
+    const hUp = 14;
+    vy = -Math.sqrt(2 * GRAVITY * hUp);
+    const tUp = -vy / GRAVITY;
+    const hDown = dy + hUp;
+    const tDown = Math.sqrt((2 * hDown) / GRAVITY);
+    flightTime = clamp(tUp + tDown, 0.24, 0.9);
+  } else {
+    // Horizontal hop or jumping up onto a higher panel
+    const clearance = dy < -180 ? 14 : 40;
+    const apexY = Math.min(fromY, toY) - clearance;
+    const hUp = Math.max(22, fromY - apexY);
+    const hDown = Math.max(12, toY - apexY);
+    vy = clamp(-Math.sqrt(2 * GRAVITY * hUp), -1540, -240);
+    const tUp = -vy / GRAVITY;
+    const tDown = Math.sqrt((2 * hDown) / GRAVITY);
+    flightTime = clamp(tUp + tDown, 0.34, 1.05);
+  }
+
+  // Compensate for horizontal air drag (0.55^t) so landingX hits target cleanly
+  const dragIntegral = (Math.pow(0.55, flightTime) - 1) / Math.log(0.55);
+  const vx = clamp(dx / Math.max(0.2, dragIntegral), -960, 960);
+
+  return { vx, vy };
 }
 
-export function pickJumpTarget(
+export function planSmartJumpGoal(
   current: PlatformRect,
   foxX: number,
   platforms: readonly PlatformRect[],
-  randValue: number
-): { platform: PlatformRect; targetX: number } | null {
+  randValue: number,
+  preferSnow = false,
+  viewportRange?: { top: number; bottom: number }
+): Extract<FoxGoal, { kind: 'travel' }> | null {
+  const curMargin = Math.min(EDGE_MARGIN, (current.right - current.left) * 0.2);
+  const curMinX = current.left + curMargin;
+  const curMaxX = current.right - curMargin;
+
   const candidates = platforms.filter((p) => {
     if (p.id === current.id) return false;
     if (p.right - p.left < 68) return false;
-    const centerX = (p.left + p.right) / 2;
-    const dx = Math.abs(centerX - foxX);
+    if (viewportRange) {
+      if (p.top < viewportRange.top + 36 || p.top > viewportRange.bottom - 24) {
+        return false;
+      }
+    }
+    const nearestX = clamp(foxX, p.left, p.right);
+    const horizDist = Math.abs(nearestX - foxX);
     const dy = p.top - current.top;
-    return dx <= 440 && dy >= -220 && dy <= 340;
+    return horizDist <= 540 && dy >= -520 && dy <= 560;
   });
 
   if (candidates.length === 0) return null;
+
+  const snowCandidates = preferSnow
+    ? candidates.filter((p) => p.snowZones && p.snowZones.length > 0)
+    : [];
+  const pool = snowCandidates.length > 0 ? snowCandidates : candidates;
+
   const idx = Math.min(
-    candidates.length - 1,
-    Math.floor(clamp(randValue, 0, 0.9999) * candidates.length)
+    pool.length - 1,
+    Math.floor(clamp(randValue, 0, 0.9999) * pool.length)
   );
-  const chosen = candidates[idx];
-  const margin = Math.min(EDGE_MARGIN + 12, (chosen.right - chosen.left) * 0.25);
-  const targetX = clamp(foxX, chosen.left + margin, chosen.right - margin);
-  return { platform: chosen, targetX };
+  const target = pool[idx];
+
+  const targetMargin = Math.min(EDGE_MARGIN + 10, (target.right - target.left) * 0.22);
+  const tMinX = target.left + targetMargin;
+  const tMaxX = target.right - targetMargin;
+
+  // Choose smart launchX on current panel and landingX on target panel
+  let launchX: number;
+  let landingX: number;
+
+  if (target.left > current.right - 20) {
+    // Target is to the right -> walk to right edge and land on target's left edge
+    launchX = curMaxX;
+    landingX = tMinX;
+  } else if (target.right < current.left + 20) {
+    // Target is to the left -> walk to left edge and land on target's right edge
+    launchX = curMinX;
+    landingX = tMaxX;
+  } else {
+    // Horizontally overlapping (above or below) -> align nicely above/below target
+    const overlapLeft = Math.max(curMinX, tMinX);
+    const overlapRight = Math.min(curMaxX, tMaxX);
+    if (overlapRight > overlapLeft + 10) {
+      const aligned = clamp(foxX, overlapLeft, overlapRight);
+      launchX = aligned;
+      landingX = aligned;
+    } else {
+      const targetCenter = (tMinX + tMaxX) / 2;
+      launchX = clamp(targetCenter, curMinX, curMaxX);
+      landingX = clamp(launchX, tMinX, tMaxX);
+    }
+  }
+
+  return {
+    kind: 'travel',
+    targetPlatformId: target.id,
+    launchX,
+    landingX,
+    thenSnow: preferSnow && Boolean(target.snowZones?.length),
+  };
 }
 
 export function stepAirborneFox(
@@ -180,7 +335,13 @@ export function stepAirborneFox(
   const clampedDt = Math.min(dt, 0.05);
   const prevY = state.y;
 
-  // Exponential air damping independent of frame rate
+  if (state.dropIgnoreTimer > 0) {
+    state.dropIgnoreTimer = Math.max(0, state.dropIgnoreTimer - clampedDt);
+    if (state.dropIgnoreTimer === 0) {
+      state.dropIgnoreId = null;
+    }
+  }
+
   const drag = Math.pow(0.55, clampedDt);
   state.vx *= drag;
   state.vy += GRAVITY * clampedDt;
@@ -197,7 +358,6 @@ export function stepAirborneFox(
   let impactSpeed = 0;
   let landedPlatformId: string | null = null;
 
-  // Left/right viewport wall bounce
   const leftLimit = bounds.minX + FOX_HALF_WIDTH;
   const rightLimit = bounds.maxX - FOX_HALF_WIDTH;
   if (state.x < leftLimit) {
@@ -216,7 +376,6 @@ export function stepAirborneFox(
     impactSpeed = Math.max(impactSpeed, Math.abs(state.vx));
   }
 
-  // Ceiling bounce
   const topLimit = bounds.minY + FOX_HEIGHT;
   if (state.y < topLimit && state.vy < 0) {
     state.y = topLimit;
@@ -225,37 +384,43 @@ export function stepAirborneFox(
     bounced = true;
   }
 
-  // One-way panel landing (only when falling downward)
   if (state.vy >= 0) {
-    const platform = findLandingPlatform(prevY, state.y, state.x, platforms);
+    const ignoreId = state.dropIgnoreTimer > 0 ? state.dropIgnoreId : null;
+    const platform = findLandingPlatform(
+      prevY,
+      state.y,
+      state.x,
+      platforms,
+      14,
+      ignoreId
+    );
     if (platform) {
       impactSpeed = state.vy;
       state.y = platform.top;
 
       if (state.vy > 480) {
-        // Energetic bounce on top of panel
         state.vy = -state.vy * 0.28;
         state.vx *= 0.68;
         state.squash = 1;
         state.spinRate *= 0.4;
         bounced = true;
       } else {
-        // Clean landing on panel
         state.vy = 0;
         state.vx *= 0.25;
         state.mode = 'idle';
         state.platformId = platform.id;
-        state.modeTimer = 0.55;
+        state.modeTimer = 0.45;
         state.squash = Math.min(1, impactSpeed / 460);
         state.rotation = 0;
         state.spinRate = 0;
+        state.dropIgnoreId = null;
+        state.dropIgnoreTimer = 0;
         landed = true;
         landedPlatformId = platform.id;
       }
     }
   }
 
-  // Floor bounce if missed all panels
   if (!landed && state.y >= bounds.maxY) {
     state.y = bounds.maxY;
     impactSpeed = Math.max(impactSpeed, Math.abs(state.vy));
@@ -270,15 +435,16 @@ export function stepAirborneFox(
       state.vx = 0;
       state.mode = 'idle';
       state.platformId = null;
-      state.modeTimer = 0.45;
+      state.modeTimer = 0.4;
       state.squash = 0.7;
       state.rotation = 0;
       state.spinRate = 0;
+      state.dropIgnoreId = null;
+      state.dropIgnoreTimer = 0;
       landed = true;
     }
   }
 
-  // Update visual tilt/spin while still airborne
   if (state.mode === 'airborne') {
     if (Math.abs(state.spinRate) > 20) {
       state.rotation = (state.rotation + state.spinRate * clampedDt) % 360;
@@ -296,31 +462,107 @@ export function stepGroundedFox(
   dt: number,
   platform: PlatformRect | null,
   allPlatforms: readonly PlatformRect[],
-  rand: () => number = Math.random
-): void {
+  rand: () => number = Math.random,
+  viewportRange?: { top: number; bottom: number }
+): GroundStepResult {
   const clampedDt = Math.min(dt, 0.05);
   state.animTime += clampedDt;
   state.squash = Math.max(0, state.squash - clampedDt * 6.5);
   state.rotation += (0 - state.rotation) * Math.min(1, clampedDt * 16);
+  state.snowCooldown = Math.max(0, state.snowCooldown - clampedDt);
+  state.sleepCooldown = Math.max(0, state.sleepCooldown - clampedDt);
 
   if (state.happyTimer > 0) {
     state.happyTimer = Math.max(0, state.happyTimer - clampedDt);
     if (state.happyTimer === 0 && state.mode === 'happy') {
       state.mode = 'idle';
-      state.modeTimer = 0.5;
+      state.modeTimer = 0.45;
     }
-    return;
+    return { spawnedSnowball: false, scoopedSnow: false };
   }
 
-  // If grounded on viewport floor with no panel, jump onto nearest platform shortly
+  // Sleeping peacefully curled into a ball until timer wakes her up
+  if (state.mode === 'sleep') {
+    if (platform) {
+      state.y = platform.top;
+    }
+    state.modeTimer -= clampedDt;
+    if (state.modeTimer <= 0) {
+      state.mode = 'sit';
+      state.modeTimer = 0.75 + rand() * 0.5;
+      state.sleepCooldown = 24 + rand() * 16;
+    }
+    return { spawnedSnowball: false, scoopedSnow: false };
+  }
+
+  // Handle scoop -> throw snowball sequence on snowy panels
+  if (state.mode === 'scoop') {
+    if (platform) {
+      state.y = platform.top;
+    }
+    state.modeTimer -= clampedDt;
+    if (state.modeTimer <= 0) {
+      state.mode = 'throw';
+      state.modeTimer = 0.38;
+      state.squash = 0.35;
+      state.throwPending = true;
+    }
+    return { spawnedSnowball: false, scoopedSnow: false };
+  }
+
+  if (state.mode === 'throw') {
+    if (platform) {
+      state.y = platform.top;
+    }
+    let spawnedSnowball = false;
+    if (state.throwPending && state.modeTimer <= 0.28) {
+      state.throwPending = false;
+      spawnedSnowball = true;
+    }
+    state.modeTimer -= clampedDt;
+    if (state.modeTimer <= 0) {
+      state.snowCooldown = 6.0 + rand() * 4.0;
+      if (platform && rand() < 0.78) {
+        const travel = planSmartJumpGoal(
+          platform,
+          state.x,
+          allPlatforms,
+          rand(),
+          false,
+          viewportRange
+        );
+        if (travel) {
+          state.goal = travel;
+          state.mode = 'walk';
+          state.modeTimer = 2.4;
+          return { spawnedSnowball, scoopedSnow: false };
+        }
+      }
+      state.mode = 'idle';
+      state.modeTimer = 0.5 + rand() * 0.6;
+      state.goal = null;
+    }
+    return { spawnedSnowball, scoopedSnow: false };
+  }
+
+  // If grounded on viewport floor with no panel, jump smartly onto a visible panel
   if (!platform) {
+    state.goal = null;
     state.modeTimer -= clampedDt;
     if (state.modeTimer <= 0 && allPlatforms.length > 0) {
-      const nearest = allPlatforms.reduce((best, p) => {
+      const visible = viewportRange
+        ? allPlatforms.filter(
+            (p) =>
+              p.top >= viewportRange.top + 36 &&
+              p.top <= viewportRange.bottom - 20
+          )
+        : allPlatforms;
+      const pool = visible.length > 0 ? visible : allPlatforms;
+      const nearest = pool.reduce((best, p) => {
         const bestDist = Math.hypot((best.left + best.right) / 2 - state.x, best.top - state.y);
         const curDist = Math.hypot((p.left + p.right) / 2 - state.x, p.top - state.y);
         return curDist < bestDist ? p : best;
-      }, allPlatforms[0]);
+      }, pool[0]);
 
       const margin = Math.min(EDGE_MARGIN + 10, (nearest.right - nearest.left) * 0.25);
       const targetX = clamp(state.x, nearest.left + margin, nearest.right - margin);
@@ -332,95 +574,202 @@ export function stepGroundedFox(
       state.platformId = null;
       state.spinRate = 0;
     }
-    return;
+    return { spawnedSnowball: false, scoopedSnow: false };
   }
 
-  // Keep fox resting cleanly on top of current platform (handles layout/hover shifts)
   state.y = platform.top;
   const width = platform.right - platform.left;
   const margin = Math.min(EDGE_MARGIN, width * 0.2);
   const minX = platform.left + margin;
   const maxX = platform.right - margin;
 
+  // Smart goal execution when walking purposefully
+  if (state.goal) {
+    if (state.goal.kind === 'fetch_snow') {
+      const targetX = clamp(state.goal.targetX, minX, maxX);
+      const dx = targetX - state.x;
+      if (Math.abs(dx) <= 6) {
+        state.x = targetX;
+        state.goal = null;
+        state.mode = 'scoop';
+        state.modeTimer = 0.72;
+        return { spawnedSnowball: false, scoopedSnow: true };
+      }
+      state.mode = 'walk';
+      state.facing = dx >= 0 ? 1 : -1;
+      state.x += state.facing * 72 * clampedDt;
+      state.x = clamp(state.x, minX, maxX);
+      return { spawnedSnowball: false, scoopedSnow: false };
+    }
+
+    if (state.goal.kind === 'travel') {
+      const travelGoal = state.goal;
+      const target = allPlatforms.find((p) => p.id === travelGoal.targetPlatformId);
+      if (!target) {
+        state.goal = null;
+      } else {
+        const launchX = clamp(travelGoal.launchX, minX, maxX);
+        const dx = launchX - state.x;
+        if (Math.abs(dx) <= 8) {
+          state.x = launchX;
+          const jump = computeJumpVelocity(
+            state.x,
+            state.y,
+            travelGoal.landingX,
+            target.top
+          );
+          state.vx = jump.vx;
+          state.vy = jump.vy;
+          state.facing = Math.abs(state.vx) > 8 ? (state.vx >= 0 ? 1 : -1) : state.facing;
+          state.mode = 'airborne';
+          state.platformId = null;
+          state.spinRate = 0;
+
+          // If jumping down onto a lower panel, ignore current platform briefly so we drop cleanly off!
+          if (target.top > platform.top + 16) {
+            state.dropIgnoreId = platform.id;
+            state.dropIgnoreTimer = 0.48;
+          }
+
+          const shouldFetchSnowNext = travelGoal.thenSnow;
+          state.goal = null;
+          if (shouldFetchSnowNext) {
+            const snowX = pickSnowTargetX(target, rand());
+            if (snowX !== null) {
+              state.goal = { kind: 'fetch_snow', targetX: snowX };
+            }
+          }
+          return { spawnedSnowball: false, scoopedSnow: false };
+        }
+
+        state.mode = 'walk';
+        state.facing = dx >= 0 ? 1 : -1;
+        state.x += state.facing * 72 * clampedDt;
+        state.x = clamp(state.x, minX, maxX);
+        return { spawnedSnowball: false, scoopedSnow: false };
+      }
+    }
+  }
+
   state.modeTimer -= clampedDt;
 
   if (state.mode === 'walk') {
-    const walkSpeed = 58;
+    const walkSpeed = 66;
     state.x += state.facing * walkSpeed * clampedDt;
 
     if (state.x <= minX || state.x >= maxX) {
       state.x = clamp(state.x, minX, maxX);
 
-      // Chance to hop to an adjacent panel when reaching an edge!
-      if (rand() < 0.42) {
-        const jumpTarget = pickJumpTarget(platform, state.x, allPlatforms, rand());
-        if (jumpTarget) {
-          const jump = computeJumpVelocity(
-            state.x,
-            state.y,
-            jumpTarget.targetX,
-            jumpTarget.platform.top
-          );
-          state.vx = jump.vx;
-          state.vy = jump.vy;
-          state.facing = state.vx >= 0 ? 1 : -1;
-          state.mode = 'airborne';
-          state.platformId = null;
-          state.spinRate = 0;
-          return;
+      // Reached edge: smartly decide whether to jump/drop to another panel!
+      if (rand() < 0.78) {
+        const travel = planSmartJumpGoal(
+          platform,
+          state.x,
+          allPlatforms,
+          rand(),
+          state.snowCooldown <= 0 && rand() < 0.65,
+          viewportRange
+        );
+        if (travel) {
+          state.goal = travel;
+          return { spawnedSnowball: false, scoopedSnow: false };
         }
       }
 
-      // Otherwise turn around or pause to sit/sniff
       state.facing = state.x <= minX ? 1 : -1;
-      if (rand() < 0.45) {
+      if (rand() < 0.4) {
         state.mode = 'sit';
-        state.modeTimer = 1.6 + rand() * 2.1;
+        state.modeTimer = 0.9 + rand() * 0.9;
       } else {
         state.mode = 'idle';
-        state.modeTimer = 0.5 + rand() * 0.8;
+        state.modeTimer = 0.4 + rand() * 0.5;
       }
-      return;
+      return { spawnedSnowball: false, scoopedSnow: false };
     }
 
     if (state.modeTimer <= 0) {
-      const roll = rand();
-      if (roll < 0.38) {
-        state.mode = 'sit';
-        state.modeTimer = 1.8 + rand() * 2.2;
-      } else if (roll < 0.58) {
-        const jumpTarget = pickJumpTarget(platform, state.x, allPlatforms, rand());
-        if (jumpTarget) {
-          const jump = computeJumpVelocity(
-            state.x,
-            state.y,
-            jumpTarget.targetX,
-            jumpTarget.platform.top
-          );
-          state.vx = jump.vx;
-          state.vy = jump.vy;
-          state.facing = state.vx >= 0 ? 1 : -1;
-          state.mode = 'airborne';
-          state.platformId = null;
-          state.spinRate = 0;
-          return;
+      // Decide next smart action!
+      const hasSnow = Boolean(platform.snowZones && platform.snowZones.length > 0);
+      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.72) {
+        const snowX = pickSnowTargetX(platform, rand());
+        if (snowX !== null) {
+          state.goal = { kind: 'fetch_snow', targetX: snowX };
+          return { spawnedSnowball: false, scoopedSnow: false };
         }
-        state.mode = 'idle';
-        state.modeTimer = 0.8 + rand() * 1.1;
+      }
+
+      const roll = rand();
+      const wantSnow = state.snowCooldown <= 0 && (!hasSnow || rand() < 0.65);
+      if (roll < (wantSnow ? 0.64 : 0.52)) {
+        const travel = planSmartJumpGoal(
+          platform,
+          state.x,
+          allPlatforms,
+          rand(),
+          wantSnow,
+          viewportRange
+        );
+        if (travel) {
+          state.goal = travel;
+          return { spawnedSnowball: false, scoopedSnow: false };
+        }
+      }
+
+      if (roll < 0.78) {
+        state.mode = 'sit';
+        state.modeTimer = 0.8 + rand() * 1.0;
       } else {
         state.mode = 'idle';
-        state.modeTimer = 0.7 + rand() * 1.2;
+        state.modeTimer = 0.45 + rand() * 0.6;
       }
     }
   } else {
     // 'idle' or 'sit'
     state.x = clamp(state.x, minX, maxX);
     if (state.modeTimer <= 0) {
-      if (rand() < 0.28) {
+      const hasSnow = Boolean(platform.snowZones && platform.snowZones.length > 0);
+      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.72) {
+        const snowX = pickSnowTargetX(platform, rand());
+        if (snowX !== null) {
+          state.goal = { kind: 'fetch_snow', targetX: snowX };
+          state.mode = 'walk';
+          state.modeTimer = 2.0;
+          return { spawnedSnowball: false, scoopedSnow: false };
+        }
+      }
+
+      if (rand() < 0.68) {
+        const travel = planSmartJumpGoal(
+          platform,
+          state.x,
+          allPlatforms,
+          rand(),
+          state.snowCooldown <= 0,
+          viewportRange
+        );
+        if (travel) {
+          state.goal = travel;
+          state.mode = 'walk';
+          state.modeTimer = 2.2;
+          return { spawnedSnowball: false, scoopedSnow: false };
+        }
+      }
+
+      // Quite rarely, curl up into a ball and take a little nap
+      if (state.sleepCooldown <= 0 && rand() < 0.14) {
+        state.goal = null;
+        state.mode = 'sleep';
+        state.modeTimer = 5.2 + rand() * 3.2;
+        return { spawnedSnowball: false, scoopedSnow: false };
+      }
+
+      if (rand() < 0.35) {
         state.facing = state.facing === 1 ? -1 : 1;
       }
       state.mode = 'walk';
-      state.modeTimer = 1.8 + rand() * 2.8;
+      state.modeTimer = 1.6 + rand() * 1.1;
     }
   }
+
+  return { spawnedSnowball: false, scoopedSnow: false };
 }
