@@ -142,7 +142,7 @@ export default function App() {
   const maxLabel = formatUsdInCurrency(40, currency, DEFAULT_RATES);
 
   return (
-    <div id="top" className="relative min-h-screen text-zinc-100">
+    <div id="top" className="relative isolate min-h-screen text-zinc-100">
       <AnimatedBackdrop />
       <Header onOrderClick={() => setOrderModalOpen(true)} />
 
