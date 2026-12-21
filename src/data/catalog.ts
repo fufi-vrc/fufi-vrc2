@@ -184,7 +184,7 @@ export const ADDONS: AddonItem[] = [
     name: 'VRChat Ready',
     description:
       'Настройка, оптимизация, добавление пары ассетов которые вы захотите и загрузка аватара в VRChat через Unity.',
-    priceUsd: 4,
+    priceUsd: 2,
   },
 ];
 

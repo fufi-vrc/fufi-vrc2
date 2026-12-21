@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Copy } from 'lucide-react';
 import { AnimatedBackdrop } from './components/AnimatedBackdrop';
 import { CommissionCalculator } from './components/CommissionCalculator';
+import { FoxToggleButton } from './components/FoxToggleButton';
 import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
 import { PanelSnow } from './components/PanelSnow';
@@ -22,9 +23,11 @@ import {
   type TierId,
 } from './data/catalog';
 import { formatUsdInCurrency } from './utils/pricing';
+import { classifyClickElement, playSnowClick } from './utils/snowAudio';
 
 const STORAGE_CURRENCY_KEY = 'vrchat_tex_currency_v1';
 const STORAGE_DRAFTS_KEY = 'vrchat_tex_drafts_v1';
+const STORAGE_FOX_ENABLED_KEY = 'vrchat_tex_fox_enabled_v1';
 
 const PROCESS_STEPS = [
   {
@@ -75,6 +78,16 @@ function readSavedDrafts(): SavedOrderDraft[] {
   }
 }
 
+function readSavedFoxEnabled(): boolean {
+  try {
+    const val = window.localStorage.getItem(STORAGE_FOX_ENABLED_KEY);
+    if (val === '0' || val === 'false') return false;
+  } catch {
+    // Ignore storage access errors
+  }
+  return true;
+}
+
 export default function App() {
   const [currency, setCurrency] = useState<CurrencyCode>(() => readSavedCurrency());
   const [filter, setFilter] = useState<PortfolioCategory>('all');
@@ -86,6 +99,7 @@ export default function App() {
   const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
   const [savedDrafts, setSavedDrafts] = useState<SavedOrderDraft[]>(() => readSavedDrafts());
   const [copiedContact, setCopiedContact] = useState<'tg' | 'dc' | 'pp' | null>(null);
+  const [foxEnabled, setFoxEnabled] = useState<boolean>(() => readSavedFoxEnabled());
 
   useEffect(() => {
     try {
@@ -102,6 +116,27 @@ export default function App() {
       // Ignore storage access errors
     }
   }, [savedDrafts]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_FOX_ENABLED_KEY, foxEnabled ? '1' : '0');
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [foxEnabled]);
+
+  useEffect(() => {
+    const handleGlobalClick = (event: MouseEvent) => {
+      const variant = classifyClickElement(event.target);
+      if (variant) {
+        playSnowClick(variant);
+      }
+    };
+    document.addEventListener('click', handleGlobalClick, true);
+    return () => {
+      document.removeEventListener('click', handleGlobalClick, true);
+    };
+  }, []);
 
   const filteredSlots =
     filter === 'all'
@@ -153,7 +188,7 @@ export default function App() {
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
       <AnimatedBackdrop />
       <Header onOrderClick={() => setOrderModalOpen(true)} />
-      <PixelFox />
+      {foxEnabled && <PixelFox />}
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
         {/* Hero Split */}
@@ -758,6 +793,11 @@ export default function App() {
         savedDrafts={savedDrafts}
         onSaveDraft={handleSaveDraft}
         onDeleteDraft={handleDeleteDraft}
+      />
+
+      <FoxToggleButton
+        enabled={foxEnabled}
+        onToggle={() => setFoxEnabled((prev) => !prev)}
       />
     </div>
   );
