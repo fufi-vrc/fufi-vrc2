@@ -74,6 +74,7 @@ function makeState(overrides: Partial<FoxPhysicsState> = {}): FoxPhysicsState {
     goal: null,
     snowCooldown: 0,
     sleepCooldown: 0,
+    snortCooldown: 0,
     dropIgnoreId: null,
     dropIgnoreTimer: 0,
     throwPending: false,
@@ -219,7 +220,7 @@ test('stepGroundedFox computes leftward jump arcs cleanly and supports rare slee
   assert.ok(jump.vx < 0);
   assert.ok(jump.vy < 0);
 
-  // High roll (0.9) keeps her awake; rare low roll (0.05) with snowCooldown>0 & travel unavailable triggers sleep
+  // High roll keeps her awake; rare low roll with snowCooldown>0 & travel unavailable triggers longer sleep
   const sleepy = makeState({
     x: 650,
     y: 200,
@@ -228,17 +229,33 @@ test('stepGroundedFox computes leftward jump arcs cleanly and supports rare slee
     platformId: 'hero',
     snowCooldown: 5,
     sleepCooldown: 0,
+    snortCooldown: 10,
   });
-  // Single platform so travel returns null, rand ~ 0.05 triggers rare sleep (< 0.14)
+  // Single platform so travel returns null, rand ~ 0.05 triggers rare sleep (< 0.16)
   stepGroundedFox(sleepy, 0.04, PLATFORMS[0], [PLATFORMS[0]], () => 0.05);
   assert.equal(sleepy.mode, 'sleep');
-  assert.ok(sleepy.modeTimer >= 5.0);
+  assert.ok(sleepy.modeTimer >= 11.0);
 
   // After sleep timer runs out, fox wakes into sit and sets long sleepCooldown
   sleepy.modeTimer = 0.02;
   stepGroundedFox(sleepy, 0.04, PLATFORMS[0], [PLATFORMS[0]], () => 0.5);
   assert.equal(sleepy.mode, 'sit');
-  assert.ok(sleepy.sleepCooldown >= 24);
+  assert.ok(sleepy.sleepCooldown >= 28);
+
+  // Rare snortPhrase emits when snortCooldown <= 0 and enters cooldown >= 16s
+  const snorter = makeState({
+    x: 650,
+    y: 200,
+    mode: 'sit',
+    modeTimer: 0,
+    platformId: 'hero',
+    snowCooldown: 10,
+    sleepCooldown: 20,
+    snortCooldown: 0,
+  });
+  const snortRes = stepGroundedFox(snorter, 0.04, PLATFORMS[0], [PLATFORMS[0]], () => 0.1);
+  assert.equal(snortRes.snortPhrase, 'Фыр-фыр!');
+  assert.ok(snorter.snortCooldown >= 16);
 });
 
 test('all pixel fox sprite frames stay strictly inside 20x16 pixel grid', async () => {

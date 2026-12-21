@@ -202,6 +202,8 @@ export function PixelFox() {
   const [foxMode, setFoxMode] = useState<FoxMode>('idle');
   const [facing, setFacing] = useState<1 | -1>(1);
   const [initialized, setInitialized] = useState(false);
+  const [snortText, setSnortText] = useState<string | null>(null);
+  const snortTimeoutRef = useRef<number | null>(null);
 
   const physicsRef = useRef<FoxPhysicsState>({
     x: 720,
@@ -211,15 +213,16 @@ export function PixelFox() {
     facing: 1,
     mode: 'walk',
     platformId: null,
-    modeTimer: 1.4,
+    modeTimer: 1.8,
     animTime: 0,
     squash: 0,
     rotation: 0,
     spinRate: 0,
     happyTimer: 0,
     goal: null,
-    snowCooldown: 0.9,
-    sleepCooldown: 11.0,
+    snowCooldown: 2.4,
+    sleepCooldown: 12.0,
+    snortCooldown: 5.5,
     dropIgnoreId: null,
     dropIgnoreTimer: 0,
     throwPending: false,
@@ -604,11 +607,21 @@ export function PixelFox() {
           if (state.mode === 'sleep') {
             sleepZzzTimer -= dt;
             if (sleepZzzTimer <= 0) {
-              sleepZzzTimer = 1.15;
+              sleepZzzTimer = 1.25;
               spawnParticles(state.x, state.y, 'zzz', 1);
             }
           } else {
             sleepZzzTimer = 0.25;
+          }
+          if (groundRes.snortPhrase) {
+            setSnortText(groundRes.snortPhrase);
+            if (snortTimeoutRef.current !== null) {
+              window.clearTimeout(snortTimeoutRef.current);
+            }
+            snortTimeoutRef.current = window.setTimeout(() => {
+              setSnortText(null);
+              snortTimeoutRef.current = null;
+            }, 2100);
           }
           if (groundRes.scoopedSnow) {
             spawnParticles(state.x + state.facing * 12, state.y, 'puff', 4);
@@ -664,6 +677,10 @@ export function PixelFox() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', refreshPlatforms);
       window.removeEventListener('scroll', refreshPlatforms);
+      if (snortTimeoutRef.current !== null) {
+        window.clearTimeout(snortTimeoutRef.current);
+        snortTimeoutRef.current = null;
+      }
     };
   }, []);
 
@@ -671,6 +688,12 @@ export function PixelFox() {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+
+    if (snortTimeoutRef.current !== null) {
+      window.clearTimeout(snortTimeoutRef.current);
+      snortTimeoutRef.current = null;
+    }
+    setSnortText(null);
 
     const docX = e.clientX + window.scrollX;
     const docY = e.clientY + window.scrollY;
@@ -846,6 +869,16 @@ export function PixelFox() {
             foxMode === 'grabbed' ? 'cursor-grabbing' : 'cursor-grab'
           } ${initialized ? 'opacity-100' : 'opacity-0'}`}
         >
+          {snortText && foxMode !== 'sleep' && foxMode !== 'grabbed' && (
+            <span
+              data-testid="fox-snort"
+              className={`pointer-events-none select-none absolute bottom-[34px] font-pixel text-[10px] leading-none text-white/95 whitespace-nowrap [text-shadow:1px_1px_0_#000,-1px_0_0_#000,0_-1px_0_#000,0_2px_6px_rgba(0,0,0,0.9)] animate-price-pop ${
+                facing === 1 ? 'left-full ml-1.5' : 'right-full mr-1.5'
+              }`}
+            >
+              {snortText}
+            </span>
+          )}
           <span
             data-testid="pixel-fox-nametag"
             className={`pointer-events-none select-none absolute left-1/2 -translate-x-1/2 px-1.5 py-[2px] bg-black/55 inline-flex items-center justify-center transition-[bottom] duration-200 ${

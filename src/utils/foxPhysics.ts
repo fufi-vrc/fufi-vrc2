@@ -59,6 +59,7 @@ export interface FoxPhysicsState {
   goal: FoxGoal | null;
   snowCooldown: number;
   sleepCooldown: number;
+  snortCooldown: number;
   dropIgnoreId: string | null;
   dropIgnoreTimer: number;
   throwPending: boolean;
@@ -81,7 +82,10 @@ export interface StepResult {
 export interface GroundStepResult {
   spawnedSnowball: boolean;
   scoopedSnow: boolean;
+  snortPhrase: string | null;
 }
+
+const FOX_SNORT_PHRASES = ['Фыр-фыр!', 'Фыр~', 'Фыр!', 'Хмф..'] as const;
 
 export const FOX_WIDTH = 56;
 export const FOX_HEIGHT = 44;
@@ -471,14 +475,27 @@ export function stepGroundedFox(
   state.rotation += (0 - state.rotation) * Math.min(1, clampedDt * 16);
   state.snowCooldown = Math.max(0, state.snowCooldown - clampedDt);
   state.sleepCooldown = Math.max(0, state.sleepCooldown - clampedDt);
+  state.snortCooldown = Math.max(0, state.snortCooldown - clampedDt);
+
+  const maybeSnort = (): string | null => {
+    if (state.snortCooldown <= 0 && rand() < 0.22) {
+      const idx = Math.min(
+        FOX_SNORT_PHRASES.length - 1,
+        Math.floor(clamp(rand(), 0, 0.9999) * FOX_SNORT_PHRASES.length)
+      );
+      state.snortCooldown = 16.0 + rand() * 12.0;
+      return FOX_SNORT_PHRASES[idx];
+    }
+    return null;
+  };
 
   if (state.happyTimer > 0) {
     state.happyTimer = Math.max(0, state.happyTimer - clampedDt);
     if (state.happyTimer === 0 && state.mode === 'happy') {
       state.mode = 'idle';
-      state.modeTimer = 0.45;
+      state.modeTimer = 0.8 + rand() * 0.6;
     }
-    return { spawnedSnowball: false, scoopedSnow: false };
+    return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
   }
 
   // Sleeping peacefully curled into a ball until timer wakes her up
@@ -489,10 +506,10 @@ export function stepGroundedFox(
     state.modeTimer -= clampedDt;
     if (state.modeTimer <= 0) {
       state.mode = 'sit';
-      state.modeTimer = 0.75 + rand() * 0.5;
-      state.sleepCooldown = 24 + rand() * 16;
+      state.modeTimer = 1.4 + rand() * 1.1;
+      state.sleepCooldown = 28 + rand() * 20;
     }
-    return { spawnedSnowball: false, scoopedSnow: false };
+    return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
   }
 
   // Handle scoop -> throw snowball sequence on snowy panels
@@ -507,7 +524,7 @@ export function stepGroundedFox(
       state.squash = 0.35;
       state.throwPending = true;
     }
-    return { spawnedSnowball: false, scoopedSnow: false };
+    return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
   }
 
   if (state.mode === 'throw') {
@@ -521,8 +538,8 @@ export function stepGroundedFox(
     }
     state.modeTimer -= clampedDt;
     if (state.modeTimer <= 0) {
-      state.snowCooldown = 6.0 + rand() * 4.0;
-      if (platform && rand() < 0.78) {
+      state.snowCooldown = 11.0 + rand() * 7.0;
+      if (platform && rand() < 0.5) {
         const travel = planSmartJumpGoal(
           platform,
           state.x,
@@ -534,15 +551,15 @@ export function stepGroundedFox(
         if (travel) {
           state.goal = travel;
           state.mode = 'walk';
-          state.modeTimer = 2.4;
-          return { spawnedSnowball, scoopedSnow: false };
+          state.modeTimer = 2.6;
+          return { spawnedSnowball, scoopedSnow: false, snortPhrase: null };
         }
       }
-      state.mode = 'idle';
-      state.modeTimer = 0.5 + rand() * 0.6;
+      state.mode = 'sit';
+      state.modeTimer = 1.4 + rand() * 1.4;
       state.goal = null;
     }
-    return { spawnedSnowball, scoopedSnow: false };
+    return { spawnedSnowball, scoopedSnow: false, snortPhrase: null };
   }
 
   // If grounded on viewport floor with no panel, jump smartly onto a visible panel
@@ -574,7 +591,7 @@ export function stepGroundedFox(
       state.platformId = null;
       state.spinRate = 0;
     }
-    return { spawnedSnowball: false, scoopedSnow: false };
+    return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
   }
 
   state.y = platform.top;
@@ -593,13 +610,13 @@ export function stepGroundedFox(
         state.goal = null;
         state.mode = 'scoop';
         state.modeTimer = 0.72;
-        return { spawnedSnowball: false, scoopedSnow: true };
+        return { spawnedSnowball: false, scoopedSnow: true, snortPhrase: null };
       }
       state.mode = 'walk';
       state.facing = dx >= 0 ? 1 : -1;
-      state.x += state.facing * 72 * clampedDt;
+      state.x += state.facing * 58 * clampedDt;
       state.x = clamp(state.x, minX, maxX);
-      return { spawnedSnowball: false, scoopedSnow: false };
+      return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
     }
 
     if (state.goal.kind === 'travel') {
@@ -639,14 +656,14 @@ export function stepGroundedFox(
               state.goal = { kind: 'fetch_snow', targetX: snowX };
             }
           }
-          return { spawnedSnowball: false, scoopedSnow: false };
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
 
         state.mode = 'walk';
         state.facing = dx >= 0 ? 1 : -1;
-        state.x += state.facing * 72 * clampedDt;
+        state.x += state.facing * 58 * clampedDt;
         state.x = clamp(state.x, minX, maxX);
-        return { spawnedSnowball: false, scoopedSnow: false };
+        return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
       }
     }
   }
@@ -654,53 +671,53 @@ export function stepGroundedFox(
   state.modeTimer -= clampedDt;
 
   if (state.mode === 'walk') {
-    const walkSpeed = 66;
+    const walkSpeed = 52;
     state.x += state.facing * walkSpeed * clampedDt;
 
     if (state.x <= minX || state.x >= maxX) {
       state.x = clamp(state.x, minX, maxX);
 
-      // Reached edge: smartly decide whether to jump/drop to another panel!
-      if (rand() < 0.78) {
+      // Reached edge: decide whether to smartly jump/drop to another panel
+      if (rand() < 0.55) {
         const travel = planSmartJumpGoal(
           platform,
           state.x,
           allPlatforms,
           rand(),
-          state.snowCooldown <= 0 && rand() < 0.65,
+          state.snowCooldown <= 0 && rand() < 0.55,
           viewportRange
         );
         if (travel) {
           state.goal = travel;
-          return { spawnedSnowball: false, scoopedSnow: false };
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
       }
 
       state.facing = state.x <= minX ? 1 : -1;
-      if (rand() < 0.4) {
+      const snortPhrase = maybeSnort();
+      if (rand() < 0.52) {
         state.mode = 'sit';
-        state.modeTimer = 0.9 + rand() * 0.9;
+        state.modeTimer = 1.6 + rand() * 1.8;
       } else {
         state.mode = 'idle';
-        state.modeTimer = 0.4 + rand() * 0.5;
+        state.modeTimer = 0.9 + rand() * 1.1;
       }
-      return { spawnedSnowball: false, scoopedSnow: false };
+      return { spawnedSnowball: false, scoopedSnow: false, snortPhrase };
     }
 
     if (state.modeTimer <= 0) {
-      // Decide next smart action!
       const hasSnow = Boolean(platform.snowZones && platform.snowZones.length > 0);
-      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.72) {
+      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.48) {
         const snowX = pickSnowTargetX(platform, rand());
         if (snowX !== null) {
           state.goal = { kind: 'fetch_snow', targetX: snowX };
-          return { spawnedSnowball: false, scoopedSnow: false };
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
       }
 
       const roll = rand();
-      const wantSnow = state.snowCooldown <= 0 && (!hasSnow || rand() < 0.65);
-      if (roll < (wantSnow ? 0.64 : 0.52)) {
+      const wantSnow = state.snowCooldown <= 0 && (!hasSnow || rand() < 0.5);
+      if (roll < 0.36) {
         const travel = planSmartJumpGoal(
           platform,
           state.x,
@@ -711,34 +728,36 @@ export function stepGroundedFox(
         );
         if (travel) {
           state.goal = travel;
-          return { spawnedSnowball: false, scoopedSnow: false };
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
       }
 
-      if (roll < 0.78) {
+      const snortPhrase = maybeSnort();
+      if (roll < 0.72) {
         state.mode = 'sit';
-        state.modeTimer = 0.8 + rand() * 1.0;
+        state.modeTimer = 1.6 + rand() * 1.8;
       } else {
         state.mode = 'idle';
-        state.modeTimer = 0.45 + rand() * 0.6;
+        state.modeTimer = 0.9 + rand() * 1.1;
       }
+      return { spawnedSnowball: false, scoopedSnow: false, snortPhrase };
     }
   } else {
     // 'idle' or 'sit'
     state.x = clamp(state.x, minX, maxX);
     if (state.modeTimer <= 0) {
       const hasSnow = Boolean(platform.snowZones && platform.snowZones.length > 0);
-      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.72) {
+      if (state.snowCooldown <= 0 && hasSnow && rand() < 0.48) {
         const snowX = pickSnowTargetX(platform, rand());
         if (snowX !== null) {
           state.goal = { kind: 'fetch_snow', targetX: snowX };
           state.mode = 'walk';
-          state.modeTimer = 2.0;
-          return { spawnedSnowball: false, scoopedSnow: false };
+          state.modeTimer = 2.4;
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
       }
 
-      if (rand() < 0.68) {
+      if (rand() < 0.42) {
         const travel = planSmartJumpGoal(
           platform,
           state.x,
@@ -750,26 +769,28 @@ export function stepGroundedFox(
         if (travel) {
           state.goal = travel;
           state.mode = 'walk';
-          state.modeTimer = 2.2;
-          return { spawnedSnowball: false, scoopedSnow: false };
+          state.modeTimer = 2.6;
+          return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
         }
       }
 
-      // Quite rarely, curl up into a ball and take a little nap
-      if (state.sleepCooldown <= 0 && rand() < 0.14) {
+      // Quite rarely, curl up into a ball and sleep longer
+      if (state.sleepCooldown <= 0 && rand() < 0.16) {
         state.goal = null;
         state.mode = 'sleep';
-        state.modeTimer = 5.2 + rand() * 3.2;
-        return { spawnedSnowball: false, scoopedSnow: false };
+        state.modeTimer = 11.0 + rand() * 6.0;
+        return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
       }
 
+      const snortPhrase = maybeSnort();
       if (rand() < 0.35) {
         state.facing = state.facing === 1 ? -1 : 1;
       }
       state.mode = 'walk';
-      state.modeTimer = 1.6 + rand() * 1.1;
+      state.modeTimer = 1.8 + rand() * 1.6;
+      return { spawnedSnowball: false, scoopedSnow: false, snortPhrase };
     }
   }
 
-  return { spawnedSnowball: false, scoopedSnow: false };
+  return { spawnedSnowball: false, scoopedSnow: false, snortPhrase: null };
 }
