@@ -248,3 +248,7 @@ export const ARTIST_CONTACTS = {
   telegram: '@telegram_username',
   discord: 'discord_tag',
 };
+
+// Адрес вашего Cloudflare Worker (настройка секретов: cloudflare-worker/README.md)
+export const ORDER_API_URL = 'https://fufivrc.toppazik1808.workers.dev';
+

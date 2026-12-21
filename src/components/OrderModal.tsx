@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Copy, Trash2, X } from 'lucide-react';
+import { Check, Copy, Loader2, Trash2, X } from 'lucide-react';
 import {
   ARTIST_CONTACTS,
+  ORDER_API_URL,
   PRICE_TIERS,
   type CurrencyCode,
   type CurrencyRates,
@@ -15,6 +16,11 @@ import {
   validateOrderForm,
   type OrderValidationErrors,
 } from '../utils/pricing';
+import {
+  buildOrderPayload,
+  isValidOrderEndpoint,
+  submitOrderToWorker,
+} from '../utils/orderClient';
 
 export interface SavedOrderDraft {
   id: string;
@@ -59,9 +65,15 @@ export function OrderModal({
   const [contact, setContact] = useState('');
   const [avatarBase, setAvatarBase] = useState('');
   const [description, setDescription] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<OrderValidationErrors>({});
   const [submittedBrief, setSubmittedBrief] = useState<string | null>(null);
+  const [deliveryStatus, setDeliveryStatus] = useState<'sent' | 'local' | 'failed' | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const workerConfigured = isValidOrderEndpoint(ORDER_API_URL);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +92,9 @@ export function OrderModal({
   useEffect(() => {
     if (open) {
       setSubmittedBrief(null);
+      setDeliveryStatus(null);
+      setSubmitError(null);
+      setIsSubmitting(false);
       setErrors({});
       setCopied(false);
     }
@@ -90,8 +105,10 @@ export function OrderModal({
   const estimate = calculateEstimate(tierId, addonIds, speedId, rates);
   const tier = PRICE_TIERS.find((t) => t.id === tierId) ?? PRICE_TIERS[0];
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const validation = validateOrderForm({
       contact,
       avatarBase,
@@ -107,6 +124,8 @@ export function OrderModal({
     }
 
     setErrors({});
+    setSubmitError(null);
+
     const briefText = buildOrderBrief(
       { contact, avatarBase, description, currency, tierId, addonIds, speedId },
       rates
@@ -132,11 +151,49 @@ export function OrderModal({
       briefText,
     };
 
+    if (workerConfigured) {
+      setIsSubmitting(true);
+      const result = await submitOrderToWorker(
+        ORDER_API_URL,
+        buildOrderPayload({
+          contact,
+          avatarBase,
+          description,
+          tierId,
+          addonIds,
+          speedId,
+          currency,
+          website: honeypot,
+        })
+      );
+      setIsSubmitting(false);
+      onSaveDraft(draft);
+
+      if (result.ok) {
+        setDeliveryStatus('sent');
+        setSubmittedBrief(briefText);
+        setContact('');
+        setAvatarBase('');
+        setDescription('');
+        setHoneypot('');
+        return;
+      }
+
+      setDeliveryStatus('failed');
+      setSubmitError(
+        result.error ?? 'Не удалось отправить заявку. Скопируйте текст ниже и отправьте вручную.'
+      );
+      setSubmittedBrief(briefText);
+      return;
+    }
+
     onSaveDraft(draft);
+    setDeliveryStatus('local');
     setSubmittedBrief(briefText);
     setContact('');
     setAvatarBase('');
     setDescription('');
+    setHoneypot('');
   };
 
   const handleCopy = async (text: string) => {
@@ -188,10 +245,19 @@ export function OrderModal({
         {submittedBrief ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-white/20 bg-white/[0.06] p-4 space-y-2">
-              <p className="text-sm font-semibold text-white">Заявка сохранена</p>
+              <p className="text-sm font-semibold text-white">
+                {deliveryStatus === 'sent'
+                  ? 'Заявка отправлена'
+                  : deliveryStatus === 'failed'
+                    ? 'Не удалось отправить автоматически'
+                    : 'Заявка сохранена'}
+              </p>
               <p className="text-xs leading-relaxed text-zinc-300">
-                Скопируйте готовый текст и отправьте его в Telegram ({ARTIST_CONTACTS.telegram}) или
-                Discord ({ARTIST_CONTACTS.discord}).
+                {deliveryStatus === 'sent'
+                  ? 'Уведомление получено — скоро свяжемся с вами по указанному контакту. На всякий случай текст сохранён в черновиках.'
+                  : deliveryStatus === 'failed'
+                    ? `${submitError ?? 'Ошибка отправки.'} Текст заявки сохранён в черновиках — его можно скопировать и отправить в Telegram (${ARTIST_CONTACTS.telegram}) или Discord (${ARTIST_CONTACTS.discord}).`
+                    : `Скопируйте готовый текст и отправьте его в Telegram (${ARTIST_CONTACTS.telegram}) или Discord (${ARTIST_CONTACTS.discord}).`}
               </p>
             </div>
 
@@ -210,15 +276,33 @@ export function OrderModal({
               </button>
               <button
                 type="button"
-                onClick={() => setSubmittedBrief(null)}
+                onClick={() => {
+                  setSubmittedBrief(null);
+                  setDeliveryStatus(null);
+                  setSubmitError(null);
+                }}
                 className="inline-flex items-center rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer"
               >
-                Новая заявка
+                {deliveryStatus === 'failed' ? 'Вернуться к форме' : 'Новая заявка'}
               </button>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {/* Скрытое поле-ловушка против спам-ботов */}
+            <div className="sr-only" aria-hidden="true">
+              <label htmlFor="order-website">Не заполняйте это поле</label>
+              <input
+                id="order-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
+
             <div>
               <label
                 htmlFor="order-contact"
@@ -297,10 +381,25 @@ export function OrderModal({
 
             <button
               type="submit"
-              className="btn-primary-glow inline-flex w-full items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-all duration-200 hover:bg-zinc-200 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              disabled={isSubmitting}
+              className="btn-primary-glow inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition-all duration-200 hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              Сформировать и сохранить заявку
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {isSubmitting
+                  ? 'Отправка...'
+                  : workerConfigured
+                    ? 'Отправить заявку'
+                    : 'Сформировать и сохранить заявку'}
+              </span>
             </button>
+
+            {!workerConfigured && (
+              <p className="text-[11px] leading-relaxed text-zinc-500 text-center">
+                Автоотправка пока не подключена — после нажатия текст можно скопировать и
+                отправить вручную.
+              </p>
+            )}
           </form>
         )}
 

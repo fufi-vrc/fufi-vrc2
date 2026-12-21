@@ -43,6 +43,14 @@ npx --yes tsx --test src/utils/pricing.test.ts
 
 После этого сайт будет обновляться автоматически при каждом новом коммите.
 
+## Уведомления о заявках (Cloudflare Worker)
+
+В папке `cloudflare-worker/` находится готовый воркер для безопасной отправки заявок в **Telegram** и/или **Discord** без раскрытия токенов в репозитории:
+
+1. Разверните `cloudflare-worker/worker.js` в Cloudflare Workers (пошаговая инструкция — в `cloudflare-worker/README.md`).
+2. Добавьте секреты Telegram и/или Discord в настройках воркера.
+3. Вставьте полученный URL воркера в `ORDER_API_URL` внутри `src/data/catalog.ts` и запушьте в GitHub.
+
 ## Где менять данные
 
 Все цены, курсы валют, тексты тарифов, вопросы FAQ и контакты находятся в одном файле:
@@ -53,3 +61,5 @@ npx --yes tsx --test src/utils/pricing.test.ts
   - `SPEED_OPTIONS` — варианты скорости выполнения
   - `ADDONS` — дополнительные опции
   - `ARTIST_CONTACTS` — Telegram и Discord
+  - `ORDER_API_URL` — URL Cloudflare Worker для автоотправки заявок
+
