@@ -4,6 +4,7 @@ import { AnimatedBackdrop } from './components/AnimatedBackdrop';
 import { CommissionCalculator } from './components/CommissionCalculator';
 import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
+import { PanelSnow } from './components/PanelSnow';
 import {
   ARTIST_CONTACTS,
   CURRENCY_META,
@@ -170,6 +171,11 @@ export default function App() {
                   фурсоны по вашим пожеланиям.
                 </p>
 
+                <p className="max-w-lg text-xs sm:text-[13px] leading-relaxed text-zinc-400">
+                  Сразу отмечу: я не профессиональный художник, а любитель — рисую для
+                  души и стараюсь максимально аккуратно воплотить каждую вашу идею.
+                </p>
+
                 <div className="flex flex-wrap items-center gap-4 pt-2">
                   <a
                     href="#pricing"
@@ -187,8 +193,9 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="glass-panel glass-panel-hover rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-4">
-                <div className="text-xs text-zinc-400">Валюта отображения</div>
+              <div className="glass-panel glass-panel-hover relative rounded-2xl p-4 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-4">
+                <PanelSnow variant="currency" />
+                <div className="text-xs text-zinc-400">Отображаемая валюта</div>
                 <div
                   role="group"
                   aria-label="Переключатель валюты"
@@ -218,24 +225,27 @@ export default function App() {
 
             {/* Hero showcase card with avatar artwork */}
             <div className="lg:col-span-6">
-              <div className="glass-panel-glow glass-panel-hover relative h-full min-h-[280px] sm:min-h-[360px] lg:min-h-[410px] overflow-hidden rounded-2xl">
-                <img
-                  src="./hero-avatar.png"
-                  alt="Аватар"
-                  className="absolute inset-0 h-full w-full object-cover object-center"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 via-black/45 to-transparent pointer-events-none"
-                />
-
-                <div className="absolute inset-x-0 bottom-0 p-5 border-t border-white/10 bg-black/40 backdrop-blur-md flex items-center justify-between gap-4 text-left">
-                  <div className="text-xs text-zinc-300">Диапазон цен</div>
+              <div className="glass-panel-glow glass-panel-hover relative h-full min-h-[280px] sm:min-h-[360px] lg:min-h-[410px] rounded-2xl">
+                <PanelSnow variant="hero" />
+                <div className="absolute inset-0 overflow-hidden rounded-2xl">
+                  <img
+                    src="./hero-avatar.png"
+                    alt="Аватар"
+                    className="absolute inset-0 h-full w-full object-cover object-center"
+                  />
                   <div
-                    key={`showcase-range-${currency}`}
-                    className="animate-price-pop font-mono tabular-nums text-sm font-semibold text-white whitespace-nowrap shrink-0"
-                  >
-                    {minLabel} – {maxLabel}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 via-black/45 to-transparent pointer-events-none"
+                  />
+
+                  <div className="absolute inset-x-0 bottom-0 p-5 border-t border-white/10 bg-black/40 backdrop-blur-md flex items-center justify-between gap-4 text-left">
+                    <div className="text-xs text-zinc-300">Диапазон цен</div>
+                    <div
+                      key={`showcase-range-${currency}`}
+                      className="animate-price-pop font-mono tabular-nums text-sm font-semibold text-white whitespace-nowrap shrink-0"
+                    >
+                      {minLabel} – {maxLabel}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -431,10 +441,11 @@ export default function App() {
               return (
                 <article
                   key={tier.id}
-                  className={`flex flex-col justify-between rounded-2xl p-5 glass-panel-hover ${
+                  className={`relative flex flex-col justify-between rounded-2xl p-5 glass-panel-hover ${
                     isGlow ? 'glass-panel-glow' : 'glass-panel'
                   }`}
                 >
+                  {tier.featured && <PanelSnow variant="featured" />}
                   <div>
                     <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
                       <span>{tier.featured ? 'Популярный' : tier.resolution}</span>
@@ -585,7 +596,8 @@ export default function App() {
 
         {/* Compact PayPal donation panel */}
         <section aria-label="Поддержка автора" className="pt-4">
-          <div className="glass-panel glass-panel-hover rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="glass-panel glass-panel-hover relative rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <PanelSnow variant="compact" />
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-white">
                 <svg

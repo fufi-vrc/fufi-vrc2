@@ -1,0 +1,264 @@
+import { useId } from 'react';
+
+export type PanelSnowVariant = 'hero' | 'featured' | 'wide' | 'compact' | 'currency';
+
+interface FlakeSpec {
+  posClass: string;
+  sizeClass: string;
+  animClass: string;
+}
+
+const FLAKES_BY_VARIANT: Record<PanelSnowVariant, FlakeSpec[]> = {
+  hero: [
+    { posClass: 'left-[17%] top-2', sizeClass: 'h-1.5 w-1.5', animClass: 'snow-flake-a' },
+    { posClass: 'left-[48%] top-1.5', sizeClass: 'h-1 w-1', animClass: 'snow-flake-b' },
+    { posClass: 'right-[16%] top-2', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-c' },
+  ],
+  featured: [
+    { posClass: 'left-[24%] top-2', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-b' },
+    { posClass: 'left-[58%] top-2.5', sizeClass: 'h-1 w-1', animClass: 'snow-flake-a' },
+    { posClass: 'right-[19%] top-1.5', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-d' },
+  ],
+  wide: [
+    { posClass: 'left-[10%] top-2', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-a' },
+    { posClass: 'left-[21%] top-1.5', sizeClass: 'h-1 w-1', animClass: 'snow-flake-c' },
+    { posClass: 'right-[14%] top-2', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-b' },
+    { posClass: 'right-[7%] top-1.5', sizeClass: 'h-1 w-1', animClass: 'snow-flake-d' },
+  ],
+  compact: [
+    { posClass: 'right-[19%] top-1.5', sizeClass: 'h-1 w-1', animClass: 'snow-flake-c' },
+    { posClass: 'right-[10%] top-2', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-a' },
+  ],
+  currency: [
+    { posClass: 'left-[11%] top-1.5', sizeClass: 'h-[5px] w-[5px]', animClass: 'snow-flake-b' },
+    { posClass: 'left-[26%] top-2', sizeClass: 'h-1 w-1', animClass: 'snow-flake-a' },
+  ],
+};
+
+function MiniSnowman({ snowmanId }: { snowmanId: string }) {
+  return (
+    <svg
+      viewBox="0 0 60 62"
+      className="absolute right-8 sm:right-11 -top-[52px] sm:-top-[56px] h-[52px] w-[50px] sm:h-[56px] sm:w-[54px] drop-shadow-[0_4px_10px_rgba(255,255,255,0.22)]"
+    >
+      <defs>
+        <radialGradient id={`${snowmanId}-body`} cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="72%" stopColor="#e4e4e7" />
+          <stop offset="100%" stopColor="#a1a1aa" />
+        </radialGradient>
+        <linearGradient id={`${snowmanId}-carrot`} x1="0" y1="0" x2="1" y2="0.4">
+          <stop offset="0%" stopColor="#fb923c" />
+          <stop offset="100%" stopColor="#ea580c" />
+        </linearGradient>
+      </defs>
+
+      {/* Twig arms */}
+      <g stroke="#71717a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d="M18 42 L7 34 M10.5 36.5 L8 31.5" />
+        <path d="M42 42 L53 35 M49 37.5 L52 32.5" />
+      </g>
+
+      {/* Belly */}
+      <circle cx="30" cy="46" r="13.5" fill={`url(#${snowmanId}-body)`} />
+      <circle cx="30" cy="41.5" r="1.4" fill="#18181b" />
+      <circle cx="30" cy="47.5" r="1.4" fill="#18181b" />
+
+      {/* Scarf */}
+      <path
+        d="M21 34.5 Q30 37.8 39 34.5 L38.2 37.4 Q30 40.3 21.8 37.4 Z"
+        fill="#27272a"
+        stroke="#52525b"
+        strokeWidth="0.6"
+      />
+      <path d="M33.5 36.5 L36.8 43.2 L33.4 43.8 L31.2 37.4 Z" fill="#27272a" stroke="#52525b" strokeWidth="0.5" />
+
+      {/* Head */}
+      <circle cx="30" cy="25.5" r="9.5" fill={`url(#${snowmanId}-body)`} />
+
+      {/* Tiny monochrome top hat */}
+      <g transform="rotate(-7 30 16)">
+        <rect x="20" y="14.5" width="20" height="2.6" rx="1.3" fill="#18181b" stroke="#71717a" strokeWidth="0.5" />
+        <rect x="23" y="5.5" width="14" height="9.5" rx="1.8" fill="#18181b" stroke="#52525b" strokeWidth="0.5" />
+        <rect x="23" y="12.2" width="14" height="2.2" fill="#e4e4e7" fillOpacity="0.88" />
+      </g>
+
+      {/* Face: eyes, smile & carrot nose */}
+      <circle cx="26.5" cy="23.5" r="1.4" fill="#18181b" />
+      <circle cx="33" cy="23.5" r="1.4" fill="#18181b" />
+      <circle cx="26" cy="23" r="0.45" fill="#ffffff" />
+      <circle cx="32.5" cy="23" r="0.45" fill="#ffffff" />
+
+      {/* Smile dots */}
+      <circle cx="26.2" cy="28.6" r="0.8" fill="#27272a" />
+      <circle cx="28" cy="29.6" r="0.8" fill="#27272a" />
+      <circle cx="30" cy="29.9" r="0.8" fill="#27272a" />
+      <circle cx="32" cy="29.6" r="0.8" fill="#27272a" />
+      <circle cx="33.7" cy="28.6" r="0.8" fill="#27272a" />
+
+      {/* Carrot nose */}
+      <path d="M29.4 24.7 L40.2 26.3 L29.4 27.6 Z" fill={`url(#${snowmanId}-carrot)`} />
+      <path d="M31.5 25.4 L31.7 26.8 M34.4 25.7 L34.6 26.8" stroke="#c2410c" strokeWidth="0.55" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function SnowCapSvg({
+  variant,
+  gradId,
+}: {
+  variant: PanelSnowVariant;
+  gradId: string;
+}) {
+  if (variant === 'hero') {
+    return (
+      <svg
+        viewBox="0 0 360 28"
+        preserveAspectRatio="none"
+        className="relative z-10 -top-[14px] left-3 right-3 h-7 w-[calc(100%-1.5rem)] drop-shadow-[0_4px_10px_rgba(255,255,255,0.24)]"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+            <stop offset="68%" stopColor="#e4e4e7" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.5" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${gradId})`}
+          d="M2,14 C14,4 36,2 58,6 C76,9 88,12 106,7 C128,2 152,0 178,5 C196,9 210,12 226,7 C246,2 272,1 296,6 C315,10 328,11 342,7 C350,5 356,8 358,14 C348,18 334,17 324,20 C315,22 308,17 296,18 C280,19 270,24 258,19 C244,14 228,18 212,20 C196,22 184,17 166,18 C148,19 138,24 122,19 C106,14 90,19 76,20 C58,22 46,16 30,17 C16,18 8,17 2,14 Z"
+        />
+        <circle cx="88" cy="23.5" r="1.7" fill="#f4f4f5" fillOpacity="0.85" />
+        <circle cx="248" cy="23" r="1.5" fill="#f4f4f5" fillOpacity="0.75" />
+      </svg>
+    );
+  }
+
+  if (variant === 'featured') {
+    return (
+      <svg
+        viewBox="0 0 280 26"
+        preserveAspectRatio="none"
+        className="absolute -top-[14px] left-3 right-3 h-[25px] w-[calc(100%-1.5rem)] drop-shadow-[0_4px_9px_rgba(255,255,255,0.24)]"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+            <stop offset="70%" stopColor="#e4e4e7" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.48" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${gradId})`}
+          d="M2,13 C14,4 30,1 50,4 C68,7 80,10 100,6 C122,2 144,0 168,5 C186,9 202,2 224,4 C246,6 266,4 278,13 C270,17 256,16 244,19 C232,21 224,16 208,17 C190,18 178,22 162,17 C146,13 128,17 112,18 C94,20 84,15 66,16 C48,17 38,21 24,17 C14,14 7,16 2,13 Z"
+        />
+        <circle cx="136" cy="21.5" r="1.6" fill="#f4f4f5" fillOpacity="0.82" />
+      </svg>
+    );
+  }
+
+  if (variant === 'wide') {
+    return (
+      <>
+        <svg
+          viewBox="0 0 220 24"
+          preserveAspectRatio="none"
+          className="absolute -top-[13px] left-5 h-6 w-40 sm:w-64 drop-shadow-[0_3px_9px_rgba(255,255,255,0.22)]"
+        >
+          <defs>
+            <linearGradient id={`${gradId}-a`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.97" />
+              <stop offset="72%" stopColor="#e4e4e7" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+          <path
+            fill={`url(#${gradId}-a)`}
+            d="M2,12 C18,3 42,1 68,6 C92,10 112,1 142,4 C172,7 198,4 218,12 C208,16 190,16 172,18 C154,20 142,15 122,16 C100,18 86,21 66,16 C44,12 22,16 2,12 Z"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 180 22"
+          preserveAspectRatio="none"
+          className="absolute -top-[12px] right-5 h-[22px] w-32 sm:w-48 drop-shadow-[0_3px_9px_rgba(255,255,255,0.22)]"
+        >
+          <defs>
+            <linearGradient id={`${gradId}-b`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+              <stop offset="72%" stopColor="#e4e4e7" stopOpacity="0.88" />
+              <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.42" />
+            </linearGradient>
+          </defs>
+          <path
+            fill={`url(#${gradId}-b)`}
+            d="M2,11 C22,3 48,1 76,5 C104,9 134,1 178,11 C166,16 146,16 126,18 C104,20 92,14 70,16 C46,18 24,15 2,11 Z"
+          />
+        </svg>
+      </>
+    );
+  }
+
+  if (variant === 'currency') {
+    return (
+      <svg
+        viewBox="0 0 180 22"
+        preserveAspectRatio="none"
+        className="absolute -top-[12px] left-4 h-[22px] w-36 sm:w-44 drop-shadow-[0_3px_8px_rgba(255,255,255,0.22)]"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.97" />
+            <stop offset="70%" stopColor="#e4e4e7" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.44" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${gradId})`}
+          d="M2,11 C18,3 44,1 72,5 C102,9 136,2 178,11 C164,16 142,15 122,17 C100,19 88,14 66,16 C42,18 20,15 2,11 Z"
+        />
+        <circle cx="94" cy="20" r="1.4" fill="#f4f4f5" fillOpacity="0.78" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 180 22"
+      preserveAspectRatio="none"
+      className="absolute -top-[12px] right-5 h-[22px] w-36 sm:w-48 drop-shadow-[0_3px_8px_rgba(255,255,255,0.22)]"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+          <stop offset="72%" stopColor="#e4e4e7" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.42" />
+        </linearGradient>
+      </defs>
+      <path
+        fill={`url(#${gradId})`}
+        d="M2,11 C24,3 52,1 84,5 C116,9 144,2 178,11 C168,16 146,15 128,17 C108,20 94,14 72,16 C48,18 22,15 2,11 Z"
+      />
+    </svg>
+  );
+}
+
+export function PanelSnow({ variant }: { variant: PanelSnowVariant }) {
+  const uid = useId();
+  const flakes = FLAKES_BY_VARIANT[variant];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none absolute inset-x-0 top-0 z-20"
+    >
+      {variant === 'hero' && <MiniSnowman snowmanId={uid} />}
+      <SnowCapSvg variant={variant} gradId={`snow-${uid}`} />
+      {flakes.map((flake, idx) => (
+        <span
+          key={idx}
+          className={`absolute z-20 rounded-full bg-white shadow-[0_0_7px_rgba(255,255,255,0.9)] ${flake.posClass} ${flake.sizeClass} ${flake.animClass}`}
+        />
+      ))}
+    </div>
+  );
+}

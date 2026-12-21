@@ -15,6 +15,7 @@ import {
   calculateEstimate,
   formatUsdInCurrency,
 } from '../utils/pricing';
+import { PanelSnow } from './PanelSnow';
 
 interface CommissionCalculatorProps {
   tierId: TierId;
@@ -57,7 +58,8 @@ export function CommissionCalculator({
   const secondaryCurrencies: CurrencyCode[] = CURRENCY_ORDER.filter((code) => code !== currency);
 
   return (
-    <div className="glass-panel-glow rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div className="glass-panel-glow relative rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <PanelSnow variant="wide" />
       <div className="lg:col-span-7 space-y-7">
         {/* 1. Complexity tiers — larger buttons with full descriptions */}
         <div>
