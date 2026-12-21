@@ -638,6 +638,22 @@ export default function App() {
               </span>
             </button>
           </div>
+
+          <div className="mt-5 px-1 flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="h-5 w-5 shrink-0 fill-white/90 mt-1"
+            >
+              <path d="M12 1.5C12.45 7.45 16.55 11.55 22.5 12c-5.95.45-10.05 4.55-10.5 10.5C11.55 16.55 7.45 12.45 1.5 12c5.95-.45 10.05-4.55 10.5-10.5Z" />
+            </svg>
+            <div className="space-y-0.5">
+              <p>Сайт сделан ИИ-шкой, а именно..</p>
+              <p className="font-mono text-sm font-medium text-white/90">Gemini Helium</p>
+              <p className="font-mono text-sm font-medium text-white/90">Gemini Hydrogen</p>
+              <p className="text-zinc-400">Идея, дизайн — от меня.</p>
+            </div>
+          </div>
         </section>
       </main>
 
