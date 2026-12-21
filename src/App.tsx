@@ -5,7 +5,6 @@ import { CommissionCalculator } from './components/CommissionCalculator';
 import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
 import {
-  ADDONS,
   ARTIST_CONTACTS,
   CURRENCY_META,
   DEFAULT_RATES,
@@ -13,7 +12,6 @@ import {
   PORTFOLIO_FILTERS,
   PORTFOLIO_SLOTS,
   PRICE_TIERS,
-  SPEED_OPTIONS,
   type CurrencyCode,
   type PortfolioCategory,
   type SpeedId,
@@ -82,7 +80,7 @@ export default function App() {
   const [orderModalOpen, setOrderModalOpen] = useState(false);
   const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
   const [savedDrafts, setSavedDrafts] = useState<SavedOrderDraft[]>(() => readSavedDrafts());
-  const [copiedContact, setCopiedContact] = useState<'tg' | 'dc' | null>(null);
+  const [copiedContact, setCopiedContact] = useState<'tg' | 'dc' | 'pp' | null>(null);
 
   useEffect(() => {
     try {
@@ -127,8 +125,13 @@ export default function App() {
     setSavedDrafts((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const handleCopyContact = async (kind: 'tg' | 'dc') => {
-    const value = kind === 'tg' ? ARTIST_CONTACTS.telegram : ARTIST_CONTACTS.discord;
+  const handleCopyContact = async (kind: 'tg' | 'dc' | 'pp') => {
+    const value =
+      kind === 'tg'
+        ? ARTIST_CONTACTS.telegram
+        : kind === 'dc'
+          ? ARTIST_CONTACTS.discord
+          : ARTIST_CONTACTS.paypal;
     try {
       await navigator.clipboard.writeText(value);
       setCopiedContact(kind);
@@ -493,57 +496,13 @@ export default function App() {
               );
             })}
           </div>
-
-          {/* Updated Add-ons & Speed Strip */}
-          <div className="mt-4 glass-panel glass-panel-hover rounded-2xl p-5 sm:px-6 sm:py-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <h3 className="text-sm font-semibold text-white">
-                Дополнительные опции и скорость
-              </h3>
-              <span className="text-xs text-zinc-400">
-                Настраивается в калькуляторе ниже
-              </span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-3 text-xs">
-              {SPEED_OPTIONS.map((opt) => (
-                <div
-                  key={opt.id}
-                  className="flex flex-col justify-between gap-1 py-2 border-b border-white/[0.08]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium text-white">{opt.name}</span>
-                    <span className="font-mono tabular-nums font-medium text-white whitespace-nowrap shrink-0">
-                      {opt.priceUsd === 0
-                        ? formatUsdInCurrency(0, currency, DEFAULT_RATES)
-                        : `+${formatUsdInCurrency(opt.priceUsd, currency, DEFAULT_RATES)}`}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-zinc-400">{opt.description}</span>
-                </div>
-              ))}
-              {ADDONS.map((addon) => (
-                <div
-                  key={addon.id}
-                  className="flex flex-col justify-between gap-1 py-2 border-b border-white/[0.08]"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium text-white">{addon.name}</span>
-                    <span className="font-mono tabular-nums font-medium text-white whitespace-nowrap shrink-0">
-                      +{formatUsdInCurrency(addon.priceUsd, currency, DEFAULT_RATES)}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-zinc-400">{addon.description}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </section>
 
-        {/* Interactive Calculator */}
+        {/* Order Section */}
         <section id="calculator" className="scroll-mt-24 pb-16">
           <div className="mb-6">
             <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              Калькулятор заказа
+              Оформление заказа
             </h2>
             <p className="mt-1.5 text-sm text-zinc-400">
               Соберите свой комплект и сразу посмотрите итоговую стоимость в USD, UAH и RUB.
@@ -623,6 +582,44 @@ export default function App() {
                 })}
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Compact PayPal donation panel */}
+        <section aria-label="Поддержка автора" className="pt-4">
+          <div className="glass-panel glass-panel-hover rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-white">
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="h-5 w-5 fill-current"
+                >
+                  <path d="M19.554 9.488c.121.563.106 1.246-.04 2.051-.582 2.978-2.477 4.466-5.683 4.466h-.442a.666.666 0 0 0-.444.166.72.72 0 0 0-.239.427l-.041.189-.553 3.479-.021.151a.706.706 0 0 1-.247.426.666.666 0 0 1-.447.166H8.874a.395.395 0 0 1-.331-.15.457.457 0 0 1-.09-.363c.061-.373.148-.938.267-1.689.117-.751.209-1.318.273-1.706.063-.388.149-.938.257-1.648.106-.71.163-1.08.169-1.11.031-.231.116-.403.255-.519.139-.116.322-.174.547-.174h1.353c2.404 0 4.243-.596 5.522-1.787 1.157-1.077 1.925-2.548 2.301-4.412.012-.061.023-.116.034-.168.006-.034.012-.066.017-.096.265.177.493.39.687.64.264.342.444.736.54 1.183zm-1.156-3.79c-.189-.873-.59-1.579-1.204-2.119-.744-.655-1.78-1.078-3.105-1.269C13.437 2.216 12.712 2.17 11.91 2.17H6.727a.977.977 0 0 0-.627.224.892.892 0 0 0-.311.559L3.635 16.597a.513.513 0 0 0 .122.431.49.49 0 0 0 .378.17h2.76l.693-4.382-.021.137a.892.892 0 0 1 .31-.559.977.977 0 0 1 .627-.224h1.307c2.567 0 4.576-.521 6.028-1.563 1.451-1.042 2.313-2.568 2.587-4.578a5.8 5.8 0 0 0-.028-.331z" />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-white">PayPal</div>
+                <p className="text-xs text-zinc-400">
+                  Чисто донат — для тех, кто хочет поддержать меня.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleCopyContact('pp')}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-mono text-zinc-200 hover:bg-white/[0.1] hover:border-white/35 hover:text-white transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              {copiedContact === 'pp' ? (
+                <Check className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>
+                {copiedContact === 'pp' ? 'Почта скопирована' : ARTIST_CONTACTS.paypal}
+              </span>
+            </button>
           </div>
         </section>
       </main>

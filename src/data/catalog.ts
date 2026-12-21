@@ -245,8 +245,9 @@ export const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export const ARTIST_CONTACTS = {
-  telegram: '@telegram_username',
-  discord: 'discord_tag',
+  telegram: '@twtppz',
+  discord: 'fufipaws',
+  paypal: 'toppaz1808@gmail.com',
 };
 
 // Адрес вашего Cloudflare Worker (настройка секретов: cloudflare-worker/README.md)

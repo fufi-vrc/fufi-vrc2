@@ -33,7 +33,7 @@ export function Header({ onOrderClick }: HeaderProps) {
             href="#calculator"
             className="hover:text-white transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:text-white"
           >
-            Калькулятор
+            Оформление
           </a>
           <a
             href="#process"
