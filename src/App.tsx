@@ -5,6 +5,7 @@ import { CommissionCalculator } from './components/CommissionCalculator';
 import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
 import { PanelSnow } from './components/PanelSnow';
+import { PixelFox } from './components/PixelFox';
 import {
   ARTIST_CONTACTS,
   CURRENCY_META,
@@ -152,6 +153,7 @@ export default function App() {
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
       <AnimatedBackdrop />
       <Header onOrderClick={() => setOrderModalOpen(true)} />
+      <PixelFox />
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pb-16">
         {/* Hero Split */}
