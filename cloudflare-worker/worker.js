@@ -18,8 +18,9 @@ const MAX_RATE_LIMIT_KEYS = 2000;
 
 const RATES = {
   USD: 1,
-  UAH: 41.5,
-  RUB: 92,
+  EUR: 0.93,
+  UAH: 45.2,
+  RUB: 83,
 };
 
 const TIERS = {
@@ -40,6 +41,7 @@ const ADDONS = {
 
 const CURRENCY_META = {
   USD: { symbol: '$', roundStep: 1 },
+  EUR: { symbol: '€', roundStep: 1 },
   UAH: { symbol: '₴', roundStep: 5 },
   RUB: { symbol: '₽', roundStep: 10 },
 };
@@ -116,6 +118,9 @@ function formatAmount(usd, currency) {
     return `$${Number.isInteger(usd) ? usd : usd.toFixed(2)}`;
   }
   const raw = usd * RATES[currency];
+  if (currency === 'EUR') {
+    return `€${Math.round(raw)}`;
+  }
   const rounded = Math.round(raw / meta.roundStep) * meta.roundStep;
   const spaced = Math.round(rounded).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return `${spaced} ${meta.symbol}`;
@@ -176,6 +181,7 @@ function validateAndBuildOrder(payload) {
   const totalUsd = tier.priceUsd + addonsUsd + speed.priceUsd;
 
   const usdLabel = formatAmount(totalUsd, 'USD');
+  const eurLabel = formatAmount(totalUsd, 'EUR');
   const uahLabel = formatAmount(totalUsd, 'UAH');
   const rubLabel = formatAmount(totalUsd, 'RUB');
   const primaryLabel = formatAmount(totalUsd, currency);
@@ -189,7 +195,7 @@ function validateAndBuildOrder(payload) {
     `Уровень: ${tier.name} ($${tier.priceUsd})`,
     `Скорость: ${speed.name}${speed.priceUsd > 0 ? ` (+$${speed.priceUsd})` : ' ($0)'}`,
     `Опции: ${addonsLabel}`,
-    `Ориентир: ${primaryLabel} (${usdLabel} / ${uahLabel} / ${rubLabel})`,
+    `Ориентир: ${primaryLabel} (${usdLabel} / ${eurLabel} / ${uahLabel} / ${rubLabel})`,
     '────────────────────────',
     `Пожелания:\n${description}`,
   ].join('\n');

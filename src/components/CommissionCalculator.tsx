@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import {
   ADDONS,
+  CURRENCY_ORDER,
   PRICE_TIERS,
   SPEED_OPTIONS,
   type CurrencyCode,
@@ -53,9 +54,7 @@ export function CommissionCalculator({
     }
   };
 
-  const secondaryCurrencies: CurrencyCode[] = (['USD', 'UAH', 'RUB'] as CurrencyCode[]).filter(
-    (code) => code !== currency
-  );
+  const secondaryCurrencies: CurrencyCode[] = CURRENCY_ORDER.filter((code) => code !== currency);
 
   return (
     <div className="glass-panel-glow rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

@@ -228,7 +228,7 @@ export function OrderModal({
             </h3>
             <p className="mt-1 text-xs text-zinc-400">
               {estimate.tierName} · {estimate.turnaroundLabel} · {estimate.formatted.USD} /{' '}
-              {estimate.formatted.UAH} / {estimate.formatted.RUB}
+              {estimate.formatted.EUR} / {estimate.formatted.UAH} / {estimate.formatted.RUB}
               {estimate.selectedAddonNames.length > 0 ? ' · VRChat Ready' : ''}
             </p>
           </div>

@@ -59,13 +59,16 @@ export function convertUsdToCurrency(
     return Math.round(usd * 100) / 100;
   }
   const raw = usd * rate;
+  if (currency === 'EUR') {
+    return Math.round(raw);
+  }
   const step = CURRENCY_META[currency].roundStep;
   return roundByStep(raw, step);
 }
 
 export function formatCurrencyAmount(amount: number, currency: CurrencyCode): string {
   const { symbol } = CURRENCY_META[currency];
-  if (currency === 'USD') {
+  if (currency === 'USD' || currency === 'EUR') {
     const formatted = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
     return `${symbol}${formatted}`;
   }
@@ -102,12 +105,14 @@ export function calculateEstimate(
 
   const converted: Record<CurrencyCode, number> = {
     USD: convertUsdToCurrency(totalUsd, 'USD', rates),
+    EUR: convertUsdToCurrency(totalUsd, 'EUR', rates),
     UAH: convertUsdToCurrency(totalUsd, 'UAH', rates),
     RUB: convertUsdToCurrency(totalUsd, 'RUB', rates),
   };
 
   const formatted: Record<CurrencyCode, string> = {
     USD: formatCurrencyAmount(converted.USD, 'USD'),
+    EUR: formatCurrencyAmount(converted.EUR, 'EUR'),
     UAH: formatCurrencyAmount(converted.UAH, 'UAH'),
     RUB: formatCurrencyAmount(converted.RUB, 'RUB'),
   };
@@ -160,7 +165,7 @@ export function buildOrderBrief(
     estimate.selectedAddonNames.length > 0
       ? `Опции: ${estimate.selectedAddonNames.join(', ')}`
       : 'Опции: без доп. опций',
-    `Ориентир по цене: ${estimate.formatted[values.currency]} (${estimate.formatted.USD} / ${estimate.formatted.UAH} / ${estimate.formatted.RUB})`,
+    `Ориентир по цене: ${estimate.formatted[values.currency]} (${estimate.formatted.USD} / ${estimate.formatted.EUR} / ${estimate.formatted.UAH} / ${estimate.formatted.RUB})`,
     `Срок: ${estimate.turnaroundLabel}`,
   ];
 

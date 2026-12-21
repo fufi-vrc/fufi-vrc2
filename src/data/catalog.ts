@@ -1,4 +1,4 @@
-export type CurrencyCode = 'USD' | 'UAH' | 'RUB';
+export type CurrencyCode = 'USD' | 'EUR' | 'UAH' | 'RUB';
 
 export type TierId = 'simple' | 'standard' | 'premium' | 'custom';
 
@@ -8,6 +8,7 @@ export type PortfolioCategory = 'all' | 'simple' | 'standard' | 'premium' | 'cus
 
 export interface CurrencyRates {
   USD: number;
+  EUR: number;
   UAH: number;
   RUB: number;
 }
@@ -55,10 +56,14 @@ export interface FaqItem {
   answer: string;
 }
 
+export const CURRENCY_ORDER: CurrencyCode[] = ['USD', 'EUR', 'UAH', 'RUB'];
+
+// Актуальные ориентировочные курсы на декабрь 2026 (к 1 USD)
 export const DEFAULT_RATES: CurrencyRates = {
   USD: 1,
-  UAH: 41.5,
-  RUB: 92,
+  EUR: 0.93,
+  UAH: 45.2,
+  RUB: 83,
 };
 
 export const CURRENCY_META: Record<
@@ -66,6 +71,7 @@ export const CURRENCY_META: Record<
   { symbol: string; label: string; shortLabel: string; roundStep: number }
 > = {
   USD: { symbol: '$', label: 'Доллары', shortLabel: 'USD', roundStep: 1 },
+  EUR: { symbol: '€', label: 'Евро', shortLabel: 'EUR', roundStep: 1 },
   UAH: { symbol: '₴', label: 'Гривны', shortLabel: 'UAH', roundStep: 5 },
   RUB: { symbol: '₽', label: 'Рубли', shortLabel: 'RUB', roundStep: 10 },
 };
@@ -240,7 +246,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'payment',
     question: 'Как работает конвертация и оплата?',
     answer:
-      'Базовый прайс фиксируется в USD ($5–$40). На сайте автоматически рассчитывается ориентир в гривнах (₴) и рублях (₽) — точную сумму подтверждаем перед стартом работы.',
+      'Базовый прайс фиксируется в USD ($5–$40). На сайте автоматически рассчитывается ориентир в евро (€), гривнах (₴) и рублях (₽) — точную сумму подтверждаем перед стартом работы.',
   },
 ];
 
