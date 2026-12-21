@@ -28,9 +28,10 @@ test('formatCurrencyAmount uses crisp symbols and thousand separators', () => {
   assert.equal(formatCurrencyAmount(3320, 'RUB'), '3 320 ₽');
 });
 
-test('calculateEstimate totals tier, VRChat Ready add-on, and Fast speed option', () => {
-  const normal = calculateEstimate('standard', ['vrchat-ready'], 'normal', RATES);
+test('calculateEstimate totals tier, resolution, VRChat Ready add-on, and Fast speed option', () => {
+  const normal = calculateEstimate('standard', ['vrchat-ready'], 'normal', RATES, '2k');
   assert.equal(normal.baseUsd, 8);
+  assert.equal(normal.resolutionUsd, 0);
   assert.equal(normal.addonsUsd, 4);
   assert.equal(normal.speedUsd, 0);
   assert.equal(normal.totalUsd, 12);
@@ -38,7 +39,17 @@ test('calculateEstimate totals tier, VRChat Ready add-on, and Fast speed option'
   assert.equal(normal.formatted.USD, '$12');
   assert.equal(normal.formatted.EUR, '€11');
 
-  const fast = calculateEstimate('premium', ['vrchat-ready'], 'fast', RATES);
+  const standard4k = calculateEstimate('standard', [], 'normal', RATES, '4k');
+  assert.equal(standard4k.resolutionUsd, 2);
+  assert.equal(standard4k.resolutionIncluded, false);
+  assert.equal(standard4k.totalUsd, 10);
+
+  const premium4k = calculateEstimate('premium', [], 'normal', RATES, '4k');
+  assert.equal(premium4k.resolutionUsd, 0);
+  assert.equal(premium4k.resolutionIncluded, true);
+  assert.equal(premium4k.totalUsd, 16);
+
+  const fast = calculateEstimate('premium', ['vrchat-ready'], 'fast', RATES, '2k');
   assert.equal(fast.baseUsd, 16);
   assert.equal(fast.addonsUsd, 4);
   assert.equal(fast.speedUsd, 2);
@@ -48,13 +59,14 @@ test('calculateEstimate totals tier, VRChat Ready add-on, and Fast speed option'
   assert.equal(fast.formatted.RUB, '1 830 ₽');
 });
 
-test('calculateEstimate handles Custom Premium $40 and deduplicates add-ons', () => {
-  const est = calculateEstimate('custom', ['vrchat-ready', 'vrchat-ready'], 'normal', RATES);
+test('calculateEstimate handles Custom Premium $40, 8K +$6, and deduplicates add-ons', () => {
+  const est = calculateEstimate('custom', ['vrchat-ready', 'vrchat-ready'], 'normal', RATES, '8k');
   assert.equal(est.baseUsd, 40);
+  assert.equal(est.resolutionUsd, 6);
   assert.equal(est.addonsUsd, 4);
-  assert.equal(est.totalUsd, 44);
-  assert.equal(est.formatted.USD, '$44');
-  assert.equal(est.formatted.EUR, '€41');
+  assert.equal(est.totalUsd, 50);
+  assert.equal(est.formatted.USD, '$50');
+  assert.equal(est.formatted.EUR, '€47');
 });
 
 test('validateOrderForm flags missing or short required fields', () => {
@@ -64,6 +76,7 @@ test('validateOrderForm flags missing or short required fields', () => {
     description: 'short',
     currency: 'USD',
     tierId: 'simple',
+    resolutionId: '2k',
     addonIds: [],
     speedId: 'normal',
   });
@@ -77,16 +90,18 @@ test('validateOrderForm flags missing or short required fields', () => {
     description: 'Черно-белая текстура с простыми пятнами.',
     currency: 'EUR',
     tierId: 'standard',
+    resolutionId: '4k',
     addonIds: ['vrchat-ready'],
     speedId: 'fast',
   });
   assert.deepEqual(valid, {});
 });
 
-test('buildOrderBrief prints speed and all four currencies in USD/EUR/UAH/RUB order', () => {
+test('buildOrderBrief prints speed, resolution, and all four currencies in USD/EUR/UAH/RUB order', () => {
   const text = buildOrderBrief(
     {
       tierId: 'custom',
+      resolutionId: '4k',
       addonIds: ['vrchat-ready'],
       speedId: 'fast',
       currency: 'EUR',
@@ -97,6 +112,7 @@ test('buildOrderBrief prints speed and all four currencies in USD/EUR/UAH/RUB or
     RATES
   );
   assert.match(text, /Кастом Премиум/);
+  assert.match(text, /Разрешение: 4K \(включено в тариф\)/);
   assert.match(text, /VRChat Ready/);
   assert.match(text, /Fast \(до 9д\)/);
   assert.match(text, /\$46 \/ €43 \/ 2 080 ₴ \/ 3 820 ₽/);

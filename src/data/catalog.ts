@@ -2,6 +2,8 @@ export type CurrencyCode = 'USD' | 'EUR' | 'UAH' | 'RUB';
 
 export type TierId = 'simple' | 'standard' | 'premium' | 'custom';
 
+export type ResolutionId = '2k' | '4k' | '8k';
+
 export type SpeedId = 'normal' | 'fast';
 
 export type PortfolioCategory = 'all' | 'simple' | 'standard' | 'premium' | 'custom';
@@ -31,6 +33,15 @@ export interface SpeedOption {
   description: string;
   priceUsd: number;
   deadlineLabel: string;
+}
+
+export interface ResolutionOption {
+  id: ResolutionId;
+  name: string;
+  label: string;
+  description: string;
+  note?: string;
+  priceUsd: number;
 }
 
 export interface AddonItem {
@@ -126,15 +137,43 @@ export const PRICE_TIERS: PriceTier[] = [
     name: 'Кастом Премиум',
     priceUsd: 40,
     shortDesc:
-      'Кастомная фурсона (текстура), ваш цвет, ваши пожелания, это будет ваша собственная текстурка.',
+      'Кастомная текстурка: я сам придумываю вам фурсону и рисую всё сам, без вашего участия — вы выбираете только основной цвет.',
     resolution: 'до 8K PBR + .spp',
     revisions: '5 правок',
     features: [
       'Уникальный дизайн полностью с нуля',
-      'Ваши цвета и все пожелания',
+      'Вы выбираете основной цвет — рисую сам',
       'Основа, карта нормалей и эмиссия',
       'Оригинальные .spp для Substance 3D Painter',
     ],
+  },
+];
+
+export const RESOLUTION_OPTIONS: ResolutionOption[] = [
+  {
+    id: '2k',
+    name: 'Разрешение 2K',
+    label: '2K',
+    description:
+      'База, хорошая детализация и небольшой жор памяти, подойдет для простых фурсон без кучи мелких деталей.',
+    priceUsd: 0,
+  },
+  {
+    id: '4k',
+    name: 'Разрешение 4K',
+    label: '4K',
+    description:
+      'Рекомендую данный вариант, для фурсон где есть много деталей, высокое кач-во, но чуть больше жор памяти.',
+    note: '4k текстура уже входит в Премиум, не нужно доплачивать.',
+    priceUsd: 2,
+  },
+  {
+    id: '8k',
+    name: 'Разрешение 8K',
+    label: '8K',
+    description: 'Ало? Да-да, деньги.',
+    note: 'Максимальное кач-во, детализация, для богатых :p',
+    priceUsd: 6,
   },
 ];
 

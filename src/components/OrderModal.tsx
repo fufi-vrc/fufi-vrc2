@@ -6,6 +6,7 @@ import {
   PRICE_TIERS,
   type CurrencyCode,
   type CurrencyRates,
+  type ResolutionId,
   type SpeedId,
   type TierId,
 } from '../data/catalog';
@@ -30,6 +31,7 @@ export interface SavedOrderDraft {
   description: string;
   tierId: TierId;
   tierName: string;
+  resolutionId?: ResolutionId;
   addonIds: string[];
   speedId: SpeedId;
   currency: CurrencyCode;
@@ -41,6 +43,7 @@ interface OrderModalProps {
   open: boolean;
   onClose: () => void;
   tierId: TierId;
+  resolutionId: ResolutionId;
   addonIds: string[];
   speedId: SpeedId;
   currency: CurrencyCode;
@@ -54,6 +57,7 @@ export function OrderModal({
   open,
   onClose,
   tierId,
+  resolutionId,
   addonIds,
   speedId,
   currency,
@@ -102,7 +106,7 @@ export function OrderModal({
 
   if (!open) return null;
 
-  const estimate = calculateEstimate(tierId, addonIds, speedId, rates);
+  const estimate = calculateEstimate(tierId, addonIds, speedId, rates, resolutionId);
   const tier = PRICE_TIERS.find((t) => t.id === tierId) ?? PRICE_TIERS[0];
 
   const handleSubmit = async (e: FormEvent) => {
@@ -115,6 +119,7 @@ export function OrderModal({
       description,
       currency,
       tierId,
+      resolutionId,
       addonIds,
       speedId,
     });
@@ -127,7 +132,7 @@ export function OrderModal({
     setSubmitError(null);
 
     const briefText = buildOrderBrief(
-      { contact, avatarBase, description, currency, tierId, addonIds, speedId },
+      { contact, avatarBase, description, currency, tierId, resolutionId, addonIds, speedId },
       rates
     );
 
@@ -144,6 +149,7 @@ export function OrderModal({
       description: description.trim(),
       tierId,
       tierName: tier.name,
+      resolutionId,
       addonIds: [...addonIds],
       speedId,
       currency,
@@ -160,6 +166,7 @@ export function OrderModal({
           avatarBase,
           description,
           tierId,
+          resolutionId,
           addonIds,
           speedId,
           currency,
@@ -227,8 +234,9 @@ export function OrderModal({
               Заявка на текстуру
             </h3>
             <p className="mt-1 text-xs text-zinc-400">
-              {estimate.tierName} · {estimate.turnaroundLabel} · {estimate.formatted.USD} /{' '}
-              {estimate.formatted.EUR} / {estimate.formatted.UAH} / {estimate.formatted.RUB}
+              {estimate.tierName} · {estimate.resolutionLabel} · {estimate.turnaroundLabel} ·{' '}
+              {estimate.formatted.USD} / {estimate.formatted.EUR} / {estimate.formatted.UAH} /{' '}
+              {estimate.formatted.RUB}
               {estimate.selectedAddonNames.length > 0 ? ' · VRChat Ready' : ''}
             </p>
           </div>

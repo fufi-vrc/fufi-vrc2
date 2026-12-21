@@ -16,6 +16,7 @@ import {
   PRICE_TIERS,
   type CurrencyCode,
   type PortfolioCategory,
+  type ResolutionId,
   type SpeedId,
   type TierId,
 } from './data/catalog';
@@ -77,6 +78,7 @@ export default function App() {
   const [currency, setCurrency] = useState<CurrencyCode>(() => readSavedCurrency());
   const [filter, setFilter] = useState<PortfolioCategory>('all');
   const [selectedTier, setSelectedTier] = useState<TierId>('premium');
+  const [resolutionId, setResolutionId] = useState<ResolutionId>('2k');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [speedId, setSpeedId] = useState<SpeedId>('normal');
   const [orderModalOpen, setOrderModalOpen] = useState(false);
@@ -521,6 +523,8 @@ export default function App() {
           <CommissionCalculator
             tierId={selectedTier}
             onTierChange={setSelectedTier}
+            resolutionId={resolutionId}
+            onResolutionChange={setResolutionId}
             addonIds={selectedAddons}
             onToggleAddon={toggleAddon}
             speedId={speedId}
@@ -695,6 +699,7 @@ export default function App() {
         open={orderModalOpen}
         onClose={() => setOrderModalOpen(false)}
         tierId={selectedTier}
+        resolutionId={resolutionId}
         addonIds={selectedAddons}
         speedId={speedId}
         currency={currency}

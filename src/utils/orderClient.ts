@@ -1,10 +1,11 @@
-import type { CurrencyCode, SpeedId, TierId } from '../data/catalog';
+import type { CurrencyCode, ResolutionId, SpeedId, TierId } from '../data/catalog';
 
 export interface OrderSubmissionPayload {
   contact: string;
   avatarBase: string;
   description: string;
   tierId: TierId;
+  resolutionId: ResolutionId;
   addonIds: string[];
   speedId: SpeedId;
   currency: CurrencyCode;
@@ -38,6 +39,7 @@ export function buildOrderPayload(input: {
   avatarBase: string;
   description: string;
   tierId: TierId;
+  resolutionId?: ResolutionId;
   addonIds: string[];
   speedId: SpeedId;
   currency: CurrencyCode;
@@ -48,6 +50,7 @@ export function buildOrderPayload(input: {
     avatarBase: input.avatarBase.trim(),
     description: input.description.trim(),
     tierId: input.tierId,
+    resolutionId: input.resolutionId ?? '2k',
     addonIds: Array.from(new Set(input.addonIds)),
     speedId: input.speedId,
     currency: input.currency,

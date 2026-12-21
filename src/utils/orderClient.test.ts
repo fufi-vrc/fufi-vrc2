@@ -21,6 +21,7 @@ test('buildOrderPayload trims fields and deduplicates addonIds', () => {
     avatarBase: '  Rexouium ',
     description: '  Хочу чёрно-белый окрас.  ',
     tierId: 'standard',
+    resolutionId: '4k',
     addonIds: ['vrchat-ready', 'vrchat-ready'],
     speedId: 'fast',
     currency: 'UAH',
@@ -29,6 +30,7 @@ test('buildOrderPayload trims fields and deduplicates addonIds', () => {
   assert.equal(payload.contact, '@fox');
   assert.equal(payload.avatarBase, 'Rexouium');
   assert.equal(payload.description, 'Хочу чёрно-белый окрас.');
+  assert.equal(payload.resolutionId, '4k');
   assert.deepEqual(payload.addonIds, ['vrchat-ready']);
   assert.equal(payload.website, '');
 });

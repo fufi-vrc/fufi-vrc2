@@ -35,6 +35,12 @@ const SPEEDS = {
   fast: { name: 'Fast (до 9д)', deadlineLabel: 'до 9д', priceUsd: 2 },
 };
 
+const RESOLUTIONS = {
+  '2k': { label: '2K', priceUsd: 0 },
+  '4k': { label: '4K', priceUsd: 2 },
+  '8k': { label: '8K', priceUsd: 6 },
+};
+
 const ADDONS = {
   'vrchat-ready': { name: 'VRChat Ready', priceUsd: 4 },
 };
@@ -164,6 +170,19 @@ function validateAndBuildOrder(payload) {
     ? SPEEDS[payload.speedId]
     : SPEEDS.normal;
 
+  const resolutionKey = Object.prototype.hasOwnProperty.call(RESOLUTIONS, payload.resolutionId)
+    ? payload.resolutionId
+    : '2k';
+  const resolution = RESOLUTIONS[resolutionKey];
+  const resolutionIncluded =
+    resolutionKey === '4k' && (payload.tierId === 'premium' || payload.tierId === 'custom');
+  const resolutionUsd = resolutionIncluded ? 0 : resolution.priceUsd;
+  const resolutionPriceLabel = resolutionIncluded
+    ? ' (включено в тариф)'
+    : resolutionUsd > 0
+      ? ` (+$${resolutionUsd})`
+      : ' ($0)';
+
   const currency = Object.prototype.hasOwnProperty.call(CURRENCY_META, payload.currency)
     ? payload.currency
     : 'USD';
@@ -178,7 +197,7 @@ function validateAndBuildOrder(payload) {
   ).map((id) => ADDONS[id]);
 
   const addonsUsd = validAddons.reduce((sum, item) => sum + item.priceUsd, 0);
-  const totalUsd = tier.priceUsd + addonsUsd + speed.priceUsd;
+  const totalUsd = tier.priceUsd + resolutionUsd + addonsUsd + speed.priceUsd;
 
   const usdLabel = formatAmount(totalUsd, 'USD');
   const eurLabel = formatAmount(totalUsd, 'EUR');
@@ -193,6 +212,7 @@ function validateAndBuildOrder(payload) {
     `Контакт: ${contact}`,
     `База: ${avatarBase}`,
     `Уровень: ${tier.name} ($${tier.priceUsd})`,
+    `Разрешение: ${resolution.label}${resolutionPriceLabel}`,
     `Скорость: ${speed.name}${speed.priceUsd > 0 ? ` (+$${speed.priceUsd})` : ' ($0)'}`,
     `Опции: ${addonsLabel}`,
     `Ориентир: ${primaryLabel} (${usdLabel} / ${eurLabel} / ${uahLabel} / ${rubLabel})`,
