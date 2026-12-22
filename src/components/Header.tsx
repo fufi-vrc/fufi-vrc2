@@ -22,7 +22,7 @@ export function Header({ onOrderClick }: HeaderProps) {
             <ellipse cx="18.8" cy="10.4" rx="2.1" ry="2.7" transform="rotate(22 18.8 10.4)" />
             <path d="M12 11.4c-3.15 0-5.85 2.7-6.15 5.6-.2 1.95 1.1 3.55 2.9 3.55 1.2 0 2.05-.65 3.25-.65s2.05.65 3.25.65c1.8 0 3.1-1.6 2.9-3.55-.3-2.9-3-5.6-6.15-5.6Z" />
           </svg>
-          <span>VRChat fufi&apos;s store</span>
+          <span>VRCfufi</span>
         </a>
 
         <nav

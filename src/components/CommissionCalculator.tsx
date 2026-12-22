@@ -114,13 +114,13 @@ export function CommissionCalculator({
           </div>
         </div>
 
-        {/* 2. Texture resolution selector (2K default $0 / 4K / 8K) */}
+        {/* 2. Texture resolution selector (2K default $0 / 4K) */}
         <div>
           <p className="text-xs font-medium text-zinc-400 mb-2">2. Разрешение</p>
           <div
             role="radiogroup"
             aria-label="Разрешение текстуры"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-stretch"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch"
           >
             {RESOLUTION_OPTIONS.map((option) => {
               const selected = option.id === resolutionId;
@@ -137,25 +137,25 @@ export function CommissionCalculator({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onResolutionChange(option.id)}
-                  className={`flex flex-col justify-start gap-1.5 rounded-xl p-3 text-left transition-all duration-200 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  className={`flex flex-col justify-start gap-1.5 rounded-xl p-3 sm:p-3.5 text-left transition-all duration-200 cursor-pointer border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                     selected
                       ? 'bg-white/[0.13] border-white/50 text-white shadow-[0_0_24px_-10px_rgba(255,255,255,0.45)]'
                       : 'bg-white/[0.025] border-white/12 text-zinc-300 hover:bg-white/[0.08] hover:border-white/30 hover:scale-[1.01]'
                   }`}
                 >
-                  <div className="flex w-full items-baseline justify-between gap-1.5">
-                    <span className="text-xs font-semibold text-white leading-tight">
+                  <div className="flex w-full items-baseline justify-between gap-2">
+                    <span className="text-xs sm:text-[13px] font-semibold text-white leading-tight">
                       {option.name}
                     </span>
                     <span
-                      className={`font-mono tabular-nums text-[11px] font-medium whitespace-nowrap shrink-0 ${
+                      className={`font-mono tabular-nums text-xs sm:text-[13px] font-medium whitespace-nowrap shrink-0 ${
                         selected ? 'text-white' : 'text-zinc-400'
                       }`}
                     >
                       {priceLabel}
                     </span>
                   </div>
-                  <div className="text-[11px] leading-[1.35] text-zinc-400 space-y-1">
+                  <div className="text-[11px] leading-snug text-zinc-400 space-y-1">
                     <p>{option.description}</p>
                     {option.note && <p className="text-zinc-300/90">{option.note}</p>}
                   </div>

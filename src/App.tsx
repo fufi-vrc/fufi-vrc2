@@ -52,7 +52,7 @@ const MARQUEE_ITEMS = [
   'Novabeast',
   'Mayu',
   'Avali',
-  'до 8K Текстуры',
+  'до 4K Текстуры',
   'Substance 3D Painter',
   'USD · EUR · UAH · RUB',
 ];
@@ -182,7 +182,7 @@ export default function App() {
   };
 
   const minLabel = formatUsdInCurrency(5, currency, DEFAULT_RATES);
-  const maxLabel = formatUsdInCurrency(30, currency, DEFAULT_RATES);
+  const maxLabel = formatUsdInCurrency(28, currency, DEFAULT_RATES);
 
   return (
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
@@ -239,7 +239,7 @@ export default function App() {
 
                 <p className="max-w-lg text-sm sm:text-[15px] leading-relaxed text-zinc-300">
                   Рисую кастомные окрасы и узоры для фурри-баз Rexouium, Novabeast, Mayu,
-                  Avali и т.п. Качество до 8K — от простой заливки до полностью уникальной
+                  Avali и т.п. Качество до 4K — от простой заливки до полностью уникальной
                   фурсоны по вашим пожеланиям.
                 </p>
 
@@ -344,7 +344,7 @@ export default function App() {
             <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
               <div className="text-xs text-zinc-400">Качество</div>
               <div className="mt-1 font-mono tabular-nums text-base sm:text-lg font-semibold text-white">
-                до 8K
+                до 4K
               </div>
             </div>
             <div className="glass-panel glass-panel-hover rounded-xl px-4 py-3.5">
@@ -470,7 +470,7 @@ export default function App() {
                 Прайс-лист
               </h2>
               <p className="mt-1.5 text-sm text-zinc-400">
-                Простая от $5, кастом премиум до $30. Курс пересчёта: 1 USD ={' '}
+                Простая от $5, кастом премиум до $28. Курс пересчёта: 1 USD ={' '}
                 {DEFAULT_RATES.EUR} € · {DEFAULT_RATES.UAH} ₴ · {DEFAULT_RATES.RUB} ₽.
               </p>
             </div>
@@ -730,7 +730,7 @@ export default function App() {
       <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="text-xs text-zinc-400">
-            <span className="font-display font-medium text-white">VRChat Текстуры</span>
+            <span className="font-display font-medium text-white">VRCfufi</span>
             <span className="mx-2 text-zinc-600">·</span>
             <span>Кастомные текстуры для фурри-аватаров</span>
           </div>

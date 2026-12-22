@@ -15,9 +15,9 @@ test('convertUsdToCurrency converts and rounds nicely for USD, EUR, UAH, and RUB
   assert.equal(convertUsdToCurrency(5, 'EUR', RATES), 5);
   assert.equal(convertUsdToCurrency(5, 'UAH', RATES), 225);
   assert.equal(convertUsdToCurrency(5, 'RUB', RATES), 420);
-  assert.equal(convertUsdToCurrency(30, 'EUR', RATES), 28);
-  assert.equal(convertUsdToCurrency(30, 'UAH', RATES), 1355);
-  assert.equal(convertUsdToCurrency(30, 'RUB', RATES), 2490);
+  assert.equal(convertUsdToCurrency(28, 'EUR', RATES), 26);
+  assert.equal(convertUsdToCurrency(28, 'UAH', RATES), 1265);
+  assert.equal(convertUsdToCurrency(28, 'RUB', RATES), 2320);
   assert.equal(convertUsdToCurrency(-10, 'EUR', RATES), 0);
 });
 
@@ -69,18 +69,23 @@ test('calculateEstimate totals tier, resolution, VRChat Ready add-on, and Fast s
   assert.equal(fast.formatted.RUB, '1 620 ₽');
 });
 
-test('calculateEstimate handles Custom Premium $30, 8K +$1.49, and deduplicates add-ons', () => {
-  assert.equal(convertUsdToCurrency(1.49, 'EUR', RATES), 1.39);
-  assert.equal(convertUsdToCurrency(1.49, 'UAH', RATES), 65);
-  assert.equal(convertUsdToCurrency(1.49, 'RUB', RATES), 120);
+test('calculateEstimate handles Custom Premium $28 with 4K included, Simple 4K +$0.99, and deduplicates add-ons', () => {
+  const simple4k = calculateEstimate('simple', ['vrchat-ready', 'vrchat-ready'], 'normal', RATES, '4k');
+  assert.equal(simple4k.baseUsd, 5);
+  assert.equal(simple4k.resolutionUsd, 0.99);
+  assert.equal(simple4k.addonsUsd, 2);
+  assert.equal(simple4k.totalUsd, 7.99);
+  assert.equal(simple4k.formatted.USD, '$7.99');
 
-  const est = calculateEstimate('custom', ['vrchat-ready', 'vrchat-ready'], 'normal', RATES, '8k');
-  assert.equal(est.baseUsd, 30);
-  assert.equal(est.resolutionUsd, 1.49);
+  const est = calculateEstimate('custom', ['vrchat-ready', 'vrchat-ready'], 'fast', RATES, '4k');
+  assert.equal(est.baseUsd, 28);
+  assert.equal(est.resolutionUsd, 0);
+  assert.equal(est.resolutionIncluded, true);
   assert.equal(est.addonsUsd, 2);
-  assert.equal(est.totalUsd, 33.49);
-  assert.equal(est.formatted.USD, '$33.49');
-  assert.equal(est.formatted.EUR, '€31.15');
+  assert.equal(est.speedUsd, 1.49);
+  assert.equal(est.totalUsd, 31.49);
+  assert.equal(est.formatted.USD, '$31.49');
+  assert.equal(est.formatted.EUR, '€29.29');
 });
 
 test('validateOrderForm flags missing or short required fields', () => {
@@ -129,5 +134,5 @@ test('buildOrderBrief prints speed, resolution, and all four currencies in USD/E
   assert.match(text, /Разрешение: 4K \(включено в тариф\)/);
   assert.match(text, /VRChat Ready/);
   assert.match(text, /Fast \(до 8д\)/);
-  assert.match(text, /\$33\.49 \/ €31\.15 \/ 1 515 ₴ \/ 2 780 ₽/);
+  assert.match(text, /\$31\.49 \/ €29\.29 \/ 1 425 ₴ \/ 2 610 ₽/);
 });

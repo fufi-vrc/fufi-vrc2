@@ -2,7 +2,7 @@ export type CurrencyCode = 'USD' | 'EUR' | 'UAH' | 'RUB';
 
 export type TierId = 'simple' | 'standard' | 'premium' | 'custom';
 
-export type ResolutionId = '2k' | '4k' | '8k';
+export type ResolutionId = '2k' | '4k';
 
 export type SpeedId = 'normal' | 'fast';
 
@@ -94,7 +94,7 @@ export const PRICE_TIERS: PriceTier[] = [
     priceUsd: 5,
     shortDesc:
       'Плоская простенькая текстура, подойдет для простых фурсон без замудренных узоров.',
-    resolution: 'до 8K PNG',
+    resolution: 'до 4K PNG',
     revisions: '2 правки',
     features: [
       'Базовая заливка и простые пятна',
@@ -108,7 +108,7 @@ export const PRICE_TIERS: PriceTier[] = [
     name: 'Стандарт',
     priceUsd: 8,
     shortDesc: 'Для чуть более детализированных фурсон.',
-    resolution: 'до 8K PNG',
+    resolution: 'до 4K PNG',
     revisions: '3 правки',
     features: [
       'Окрас и разметки по референсу',
@@ -123,7 +123,7 @@ export const PRICE_TIERS: PriceTier[] = [
     priceUsd: 16,
     shortDesc:
       'Для фурсон с большим кол-вом узоров и деталей. В Премиум входит 4К текстурка, доплачивать не нужно.',
-    resolution: 'до 8K + карты',
+    resolution: 'до 4K + карты',
     revisions: '4 правки',
     featured: true,
     features: [
@@ -136,10 +136,10 @@ export const PRICE_TIERS: PriceTier[] = [
   {
     id: 'custom',
     name: 'Кастом Премиум',
-    priceUsd: 30,
+    priceUsd: 28,
     shortDesc:
       'Придумываю и рисую вам сам фурсону(текстурку), ваши пожелания так-же учитываются.\n4K текстура уже входит в Премиум',
-    resolution: 'до 8K PBR + .spp',
+    resolution: 'до 4K PBR + .spp',
     revisions: '5 правок',
     features: [
       'Уникальный дизайн полностью с нуля',
@@ -167,14 +167,6 @@ export const RESOLUTION_OPTIONS: ResolutionOption[] = [
       'Рекомендую данный вариант, для фурсон где есть много деталей, высокое кач-во, но чуть больше жор памяти.',
     note: '4k текстура уже входит в Премиум, не нужно доплачивать.',
     priceUsd: 0.99,
-  },
-  {
-    id: '8k',
-    name: 'Разрешение 8K',
-    label: '8K',
-    description:
-      'Максимальное кач-во, детализация, особо смысла нету, но кто хочет - пожалуйста :p',
-    priceUsd: 1.49,
   },
 ];
 
@@ -241,7 +233,7 @@ export const PORTFOLIO_SLOTS: PortfolioSlot[] = [
     category: 'custom',
     categoryLabel: 'Кастом Премиум',
     tierId: 'custom',
-    priceUsd: 30,
+    priceUsd: 28,
     hint: 'Кастомная фурсона под ваши пожелания',
   },
   {
@@ -286,7 +278,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'payment',
     question: 'Как работает конвертация и оплата?',
     answer:
-      'Базовый прайс фиксируется в USD ($5–$30). На сайте автоматически рассчитывается ориентир в евро (€), гривнах (₴) и рублях (₽) — точную сумму подтверждаем перед стартом работы.',
+      'Базовый прайс фиксируется в USD ($5–$28). На сайте автоматически рассчитывается ориентир в евро (€), гривнах (₴) и рублях (₽) — точную сумму подтверждаем перед стартом работы.',
   },
 ];
 
