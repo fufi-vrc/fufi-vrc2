@@ -102,7 +102,7 @@ export function CommissionCalculator({
                     </span>
                   </div>
                   <p
-                    className={`text-[11px] leading-snug ${
+                    className={`whitespace-pre-line text-[11px] leading-snug ${
                       active ? 'text-zinc-700' : 'text-zinc-400'
                     }`}
                   >

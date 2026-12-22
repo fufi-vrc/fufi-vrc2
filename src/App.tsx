@@ -182,7 +182,7 @@ export default function App() {
   };
 
   const minLabel = formatUsdInCurrency(5, currency, DEFAULT_RATES);
-  const maxLabel = formatUsdInCurrency(40, currency, DEFAULT_RATES);
+  const maxLabel = formatUsdInCurrency(30, currency, DEFAULT_RATES);
 
   return (
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
@@ -470,7 +470,7 @@ export default function App() {
                 Прайс-лист
               </h2>
               <p className="mt-1.5 text-sm text-zinc-400">
-                Простая от $5, кастом премиум до $40. Курс пересчёта: 1 USD ={' '}
+                Простая от $5, кастом премиум до $30. Курс пересчёта: 1 USD ={' '}
                 {DEFAULT_RATES.EUR} € · {DEFAULT_RATES.UAH} ₴ · {DEFAULT_RATES.RUB} ₽.
               </p>
             </div>
@@ -546,7 +546,7 @@ export default function App() {
                       ))}
                     </div>
 
-                    <p className="mt-3 text-xs leading-relaxed text-zinc-300">
+                    <p className="whitespace-pre-line mt-3 text-xs leading-relaxed text-zinc-300">
                       {tier.shortDesc}
                     </p>
 

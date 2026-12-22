@@ -15,9 +15,9 @@ test('convertUsdToCurrency converts and rounds nicely for USD, EUR, UAH, and RUB
   assert.equal(convertUsdToCurrency(5, 'EUR', RATES), 5);
   assert.equal(convertUsdToCurrency(5, 'UAH', RATES), 225);
   assert.equal(convertUsdToCurrency(5, 'RUB', RATES), 420);
-  assert.equal(convertUsdToCurrency(40, 'EUR', RATES), 37);
-  assert.equal(convertUsdToCurrency(40, 'UAH', RATES), 1810);
-  assert.equal(convertUsdToCurrency(40, 'RUB', RATES), 3320);
+  assert.equal(convertUsdToCurrency(30, 'EUR', RATES), 28);
+  assert.equal(convertUsdToCurrency(30, 'UAH', RATES), 1355);
+  assert.equal(convertUsdToCurrency(30, 'RUB', RATES), 2490);
   assert.equal(convertUsdToCurrency(-10, 'EUR', RATES), 0);
 });
 
@@ -69,18 +69,18 @@ test('calculateEstimate totals tier, resolution, VRChat Ready add-on, and Fast s
   assert.equal(fast.formatted.RUB, '1 620 ₽');
 });
 
-test('calculateEstimate handles Custom Premium $40, 8K +$1.49, and deduplicates add-ons', () => {
+test('calculateEstimate handles Custom Premium $30, 8K +$1.49, and deduplicates add-ons', () => {
   assert.equal(convertUsdToCurrency(1.49, 'EUR', RATES), 1.39);
   assert.equal(convertUsdToCurrency(1.49, 'UAH', RATES), 65);
   assert.equal(convertUsdToCurrency(1.49, 'RUB', RATES), 120);
 
   const est = calculateEstimate('custom', ['vrchat-ready', 'vrchat-ready'], 'normal', RATES, '8k');
-  assert.equal(est.baseUsd, 40);
+  assert.equal(est.baseUsd, 30);
   assert.equal(est.resolutionUsd, 1.49);
   assert.equal(est.addonsUsd, 2);
-  assert.equal(est.totalUsd, 43.49);
-  assert.equal(est.formatted.USD, '$43.49');
-  assert.equal(est.formatted.EUR, '€40.45');
+  assert.equal(est.totalUsd, 33.49);
+  assert.equal(est.formatted.USD, '$33.49');
+  assert.equal(est.formatted.EUR, '€31.15');
 });
 
 test('validateOrderForm flags missing or short required fields', () => {
@@ -129,5 +129,5 @@ test('buildOrderBrief prints speed, resolution, and all four currencies in USD/E
   assert.match(text, /Разрешение: 4K \(включено в тариф\)/);
   assert.match(text, /VRChat Ready/);
   assert.match(text, /Fast \(до 8д\)/);
-  assert.match(text, /\$43\.49 \/ €40\.45 \/ 1 965 ₴ \/ 3 610 ₽/);
+  assert.match(text, /\$33\.49 \/ €31\.15 \/ 1 515 ₴ \/ 2 780 ₽/);
 });
