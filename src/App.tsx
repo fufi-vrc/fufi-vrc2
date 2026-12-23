@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Copy } from 'lucide-react';
 import { AnimatedBackdrop } from './components/AnimatedBackdrop';
+import { BottomSnowBank } from './components/BottomSnowBank';
 import { CommissionCalculator } from './components/CommissionCalculator';
 import { FoxToggleButton } from './components/FoxToggleButton';
 import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
 import { PanelSnow } from './components/PanelSnow';
 import { PixelFox } from './components/PixelFox';
+import { SideWinterParallax } from './components/SideWinterParallax';
+import { TopSnowfall } from './components/TopSnowfall';
 import {
   ARTIST_CONTACTS,
   CURRENCY_META,
@@ -187,6 +190,8 @@ export default function App() {
   return (
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
       <AnimatedBackdrop />
+      <SideWinterParallax />
+      <TopSnowfall />
       <Header onOrderClick={() => setOrderModalOpen(true)} />
       {foxEnabled && <PixelFox />}
 
@@ -728,7 +733,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="text-xs text-zinc-400">
             <span className="font-display font-medium text-white">VRCfufi</span>
             <span className="mx-2 text-zinc-600">·</span>
@@ -780,6 +785,8 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <BottomSnowBank />
 
       <OrderModal
         open={orderModalOpen}
