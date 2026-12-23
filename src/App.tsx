@@ -8,7 +8,7 @@ import { Header } from './components/Header';
 import { OrderModal, type SavedOrderDraft } from './components/OrderModal';
 import { PanelSnow } from './components/PanelSnow';
 import { PixelFox } from './components/PixelFox';
-import { SideWinterParallax } from './components/SideWinterParallax';
+import { SideFrostPines } from './components/SideFrostPines';
 import { TopSnowfall } from './components/TopSnowfall';
 import {
   ARTIST_CONTACTS,
@@ -190,7 +190,7 @@ export default function App() {
   return (
     <div id="top" className="relative isolate min-h-screen text-zinc-100">
       <AnimatedBackdrop />
-      <SideWinterParallax />
+      <SideFrostPines />
       <TopSnowfall />
       <Header onOrderClick={() => setOrderModalOpen(true)} />
       {foxEnabled && <PixelFox />}
