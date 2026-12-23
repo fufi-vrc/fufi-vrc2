@@ -732,8 +732,8 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <footer className="relative overflow-hidden border-t border-white/10 bg-black/40 backdrop-blur-md">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-7 pb-3 sm:pt-8 sm:pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="text-xs text-zinc-400">
             <span className="font-display font-medium text-white">VRCfufi</span>
             <span className="mx-2 text-zinc-600">·</span>
@@ -784,9 +784,8 @@ export default function App() {
             </button>
           </div>
         </div>
+        <BottomSnowBank />
       </footer>
-
-      <BottomSnowBank />
 
       <OrderModal
         open={orderModalOpen}

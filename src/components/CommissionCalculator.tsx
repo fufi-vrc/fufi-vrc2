@@ -68,7 +68,7 @@ export function CommissionCalculator({
   const secondaryCurrencies: CurrencyCode[] = CURRENCY_ORDER.filter((code) => code !== currency);
 
   return (
-    <div className="glass-panel-glow relative rounded-2xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="glass-panel-glow relative rounded-2xl p-5 pt-11 sm:p-6 sm:pt-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <PanelSnow variant="wide" />
       <div className="lg:col-span-7 max-w-[600px] w-full space-y-4">
         {/* 1. Complexity tiers */}

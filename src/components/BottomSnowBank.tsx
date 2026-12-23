@@ -7,7 +7,7 @@ export function BottomSnowBank() {
     <div
       aria-hidden="true"
       data-testid="bottom-snow-bank"
-      className="pointer-events-none select-none relative w-full overflow-hidden -mt-4 sm:-mt-6 leading-none z-[5]"
+      className="pointer-events-none select-none relative w-full overflow-hidden leading-none z-[5]"
     >
       {/* Subtle misty silver glow hovering right above the snow bank */}
       <div

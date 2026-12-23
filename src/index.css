@@ -243,6 +243,50 @@
   animation-fill-mode: both;
 }
 
+@keyframes garlandTwinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes ornamentSway {
+  0%,
+  100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.garland-bulb-a {
+  animation: garlandTwinkle 2.8s ease-in-out infinite;
+}
+
+.garland-bulb-b {
+  animation: garlandTwinkle 3.4s ease-in-out 0.9s infinite;
+}
+
+.garland-bulb-c {
+  animation: garlandTwinkle 2.5s ease-in-out 1.6s infinite;
+}
+
+.ornament-sway-a {
+  transform-origin: top center;
+  animation: ornamentSway 4.8s ease-in-out infinite;
+}
+
+.ornament-sway-b {
+  transform-origin: top center;
+  animation: ornamentSway 5.6s ease-in-out 1.2s infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -255,7 +299,12 @@
   .snow-flake-b,
   .snow-flake-c,
   .snow-flake-d,
-  .top-snow-flake {
+  .top-snow-flake,
+  .garland-bulb-a,
+  .garland-bulb-b,
+  .garland-bulb-c,
+  .ornament-sway-a,
+  .ornament-sway-b {
     animation: none !important;
   }
   .snow-flake-a,

@@ -311,6 +311,170 @@ function SnowCapSvg({
   );
 }
 
+const GARLAND_BULBS: Array<{
+  left: string;
+  top: string;
+  color: string;
+  glow: string;
+  anim: string;
+  hideOnMobile?: boolean;
+}> = [
+  { left: '6%', top: '12px', color: '#fef3c7', glow: 'rgba(253,230,138,0.8)', anim: 'garland-bulb-a' },
+  { left: '14%', top: '16px', color: '#ffffff', glow: 'rgba(255,255,255,0.85)', anim: 'garland-bulb-b' },
+  { left: '22%', top: '16px', color: '#fca5a5', glow: 'rgba(248,113,113,0.75)', anim: 'garland-bulb-c', hideOnMobile: true },
+  { left: '30%', top: '11px', color: '#fef3c7', glow: 'rgba(253,230,138,0.8)', anim: 'garland-bulb-a' },
+  { left: '39%', top: '13px', color: '#ffffff', glow: 'rgba(255,255,255,0.85)', anim: 'garland-bulb-b', hideOnMobile: true },
+  { left: '47%', top: '17px', color: '#fde68a', glow: 'rgba(251,191,36,0.8)', anim: 'garland-bulb-c' },
+  { left: '54%', top: '17px', color: '#ffffff', glow: 'rgba(255,255,255,0.85)', anim: 'garland-bulb-a' },
+  { left: '61%', top: '13px', color: '#fca5a5', glow: 'rgba(248,113,113,0.75)', anim: 'garland-bulb-b', hideOnMobile: true },
+  { left: '69%', top: '10px', color: '#fef3c7', glow: 'rgba(253,230,138,0.8)', anim: 'garland-bulb-c' },
+  { left: '78%', top: '16px', color: '#ffffff', glow: 'rgba(255,255,255,0.85)', anim: 'garland-bulb-a', hideOnMobile: true },
+  { left: '86%', top: '16px', color: '#fde68a', glow: 'rgba(251,191,36,0.8)', anim: 'garland-bulb-b' },
+  { left: '94%', top: '12px', color: '#ffffff', glow: 'rgba(255,255,255,0.85)', anim: 'garland-bulb-c' },
+];
+
+function WideGarlandAndOrnaments({ uid }: { uid: string }) {
+  return (
+    <div className="pointer-events-none select-none absolute inset-x-0 top-0 z-10 h-[56px]">
+      {/* Thin draping garland wire across the top edge of the Order panel */}
+      <svg
+        viewBox="0 0 1120 26"
+        preserveAspectRatio="none"
+        className="absolute inset-x-1 top-0 h-[24px] w-[calc(100%-0.5rem)]"
+      >
+        <path
+          d="M0 3 Q188 26 376 4 Q560 28 744 4 Q932 26 1120 3"
+          fill="none"
+          stroke="rgba(212,212,216,0.52)"
+          strokeWidth="1.2"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M0 4 Q188 27 376 5 Q560 29 744 5 Q932 27 1120 4"
+          fill="none"
+          stroke="rgba(0,0,0,0.4)"
+          strokeWidth="0.8"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+
+      {/* Subtle twinkling fairy lights — socket anchored cleanly to the wire */}
+      {GARLAND_BULBS.map((bulb, i) => (
+        <span
+          key={i}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${bulb.hideOnMobile ? 'hidden sm:flex' : 'flex'}`}
+          style={{ left: bulb.left, top: bulb.top }}
+        >
+          <span className="h-[3px] w-[3px] rounded-t-[1px] bg-zinc-700" />
+          <span
+            className={`h-[6px] w-[6px] rounded-full ${bulb.anim}`}
+            style={{
+              backgroundColor: bulb.color,
+              boxShadow: `0 0 8px 2px ${bulb.glow}`,
+            }}
+          />
+        </span>
+      ))}
+
+      {/* Far-left pearl silver bauble */}
+      <div
+        className="ornament-sway-a absolute left-[3.5%] sm:left-[2.2%] top-[5px] flex flex-col items-center"
+      >
+        <svg viewBox="0 0 22 36" className="h-[28px] w-[17px] sm:h-[31px] sm:w-[19px] drop-shadow-[0_3px_8px_rgba(255,255,255,0.28)]">
+          <defs>
+            <radialGradient id={`${uid}-orn-silver`} cx="36%" cy="34%" r="68%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="58%" stopColor="#d4d4d8" />
+              <stop offset="100%" stopColor="#52525b" />
+            </radialGradient>
+          </defs>
+          <line x1="11" y1="0" x2="11" y2="12" stroke="rgba(228,228,231,0.75)" strokeWidth="1" />
+          <rect x="8.5" y="11" width="5" height="3.2" rx="0.8" fill="#a1a1aa" />
+          <circle cx="11" cy="22.5" r="8.2" fill={`url(#${uid}-orn-silver)`} />
+          <ellipse cx="8.2" cy="19.6" rx="2.2" ry="1.4" fill="#ffffff" opacity="0.85" transform="rotate(-25 8.2 19.6)" />
+        </svg>
+      </div>
+
+      {/* Center-left glossy ruby bauble (matches the hero Santa hat accent) */}
+      <div
+        className="ornament-sway-b hidden sm:flex absolute left-[31.8%] top-[5px] flex-col items-center"
+      >
+        <svg viewBox="0 0 24 42" className="h-[36px] w-[20px] drop-shadow-[0_4px_10px_rgba(239,68,68,0.35)]">
+          <defs>
+            <radialGradient id={`${uid}-orn-red-l`} cx="35%" cy="34%" r="68%">
+              <stop offset="0%" stopColor="#f87171" />
+              <stop offset="48%" stopColor="#dc2626" />
+              <stop offset="100%" stopColor="#7f1d1d" />
+            </radialGradient>
+          </defs>
+          <line x1="12" y1="0" x2="12" y2="13" stroke="rgba(228,228,231,0.75)" strokeWidth="1" />
+          <rect x="9.2" y="12" width="5.6" height="3.6" rx="0.9" fill="#d4d4d8" />
+          <circle cx="12" cy="25" r="9.2" fill={`url(#${uid}-orn-red-l)`} />
+          <path d="M5.6 27.5 Q12 31.3 18.4 27.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1" />
+          <ellipse cx="8.9" cy="21.5" rx="2.5" ry="1.5" fill="#ffffff" opacity="0.72" transform="rotate(-24 8.9 21.5)" />
+        </svg>
+      </div>
+
+      {/* Open center-gap delicate white snowflake charm */}
+      <div
+        className="ornament-sway-a absolute left-[50%] -translate-x-1/2 top-[14px] flex flex-col items-center"
+      >
+        <svg viewBox="0 0 26 38" className="h-[32px] w-[22px] sm:h-[36px] sm:w-[25px] drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]">
+          <line x1="13" y1="0" x2="13" y2="13" stroke="rgba(244,244,245,0.72)" strokeWidth="1" />
+          <g transform="translate(13, 23)" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round">
+            <line x1="0" y1="-8.2" x2="0" y2="8.2" />
+            <line x1="-7.1" y1="-4.1" x2="7.1" y2="4.1" />
+            <line x1="-7.1" y1="4.1" x2="7.1" y2="-4.1" />
+            <circle cx="0" cy="0" r="1.8" fill="#ffffff" />
+          </g>
+        </svg>
+      </div>
+
+      {/* Center-right warm champagne-gold star ornament */}
+      <div
+        className="ornament-sway-b hidden sm:flex absolute left-[65%] top-[5px] flex-col items-center"
+      >
+        <svg viewBox="0 0 26 38" className="h-[32px] w-[22px] drop-shadow-[0_3px_10px_rgba(251,191,36,0.38)]">
+          <defs>
+            <linearGradient id={`${uid}-orn-gold`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#fef3c7" />
+              <stop offset="55%" stopColor="#f59e0b" />
+              <stop offset="100%" stopColor="#b45309" />
+            </linearGradient>
+          </defs>
+          <line x1="13" y1="0" x2="13" y2="12" stroke="rgba(228,228,231,0.75)" strokeWidth="1" />
+          <path
+            d="M13 12 L15.7 18.2 L22.4 18.8 L17.3 23.1 L18.8 29.7 L13 26.2 L7.2 29.7 L8.7 23.1 L3.6 18.8 L10.3 18.2 Z"
+            fill={`url(#${uid}-orn-gold)`}
+            stroke="#fef9c3"
+            strokeWidth="0.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      {/* Right corner small ruby bauble */}
+      <div
+        className="ornament-sway-a absolute right-[3.5%] sm:right-[2.2%] top-[5px] flex flex-col items-center"
+      >
+        <svg viewBox="0 0 22 36" className="h-[28px] w-[17px] sm:h-[31px] sm:w-[19px] drop-shadow-[0_3px_8px_rgba(239,68,68,0.32)]">
+          <defs>
+            <radialGradient id={`${uid}-orn-red-r`} cx="35%" cy="34%" r="68%">
+              <stop offset="0%" stopColor="#f87171" />
+              <stop offset="48%" stopColor="#dc2626" />
+              <stop offset="100%" stopColor="#7f1d1d" />
+            </radialGradient>
+          </defs>
+          <line x1="11" y1="0" x2="11" y2="12" stroke="rgba(228,228,231,0.75)" strokeWidth="1" />
+          <rect x="8.5" y="11" width="5" height="3.2" rx="0.8" fill="#d4d4d8" />
+          <circle cx="11" cy="22.5" r="8" fill={`url(#${uid}-orn-red-r)`} />
+          <ellipse cx="8.2" cy="19.6" rx="2.1" ry="1.3" fill="#ffffff" opacity="0.72" transform="rotate(-24 8.2 19.6)" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 export function PanelSnow({ variant }: { variant: PanelSnowVariant }) {
   const uid = useId();
   const flakes = FLAKES_BY_VARIANT[variant];
@@ -324,6 +488,7 @@ export function PanelSnow({ variant }: { variant: PanelSnowVariant }) {
       {variant === 'hero' && <MiniSnowman snowmanId={uid} />}
       {variant === 'wide' && (
         <>
+          <WideGarlandAndOrnaments uid={uid} />
           {/* Left side: pair of small white snowy pine trees */}
           <MiniPineTree
             treeId={`${uid}-left-tall`}
